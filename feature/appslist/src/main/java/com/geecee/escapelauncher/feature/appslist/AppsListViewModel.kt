@@ -16,7 +16,7 @@ import com.geecee.escapelauncher.core.domain.repository.settings.ScreenTimeSetti
 import com.geecee.escapelauncher.core.domain.repository.settings.SearchSettingsRepository
 import com.geecee.escapelauncher.core.domain.search.AppSearchResult
 import com.geecee.escapelauncher.core.domain.search.SearchAppsUseCase
-import com.geecee.escapelauncher.core.domain.search.quickSearchMatch
+import com.geecee.escapelauncher.core.domain.search.quickSearchMatches
 import com.geecee.escapelauncher.core.domain.securefolder.CanUseSamsungSecureFolderUseCase
 import com.geecee.escapelauncher.core.domain.securefolder.LaunchSecureFolderUseCase
 import com.geecee.escapelauncher.core.model.InstalledApp
@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -143,13 +142,9 @@ class AppsListViewModel @Inject constructor(
 
     // Quick search: the app to open automatically once a search narrows down to it.
     // Each result carries its own query, so a list from an earlier keystroke can never trigger it.
-    private fun quickSearchMatches(results: Flow<AppSearchResult>): Flow<InstalledApp> =
-        combine(results, automaticallyOpenAppsInSearch) { result, enabled ->
-            if (enabled) result.quickSearchMatch() else null
-        }.distinctUntilChanged().filterNotNull()
     val quickSearchMatches: Flow<InstalledApp> = merge(
-        quickSearchMatches(searchResults),
-        quickSearchMatches(searchOverlayResults)
+        searchResults.quickSearchMatches(automaticallyOpenAppsInSearch),
+        searchOverlayResults.quickSearchMatches(automaticallyOpenAppsInSearch)
     )
 
     private fun getToday(): String =
