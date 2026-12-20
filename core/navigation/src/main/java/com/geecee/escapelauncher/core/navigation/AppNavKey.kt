@@ -13,6 +13,10 @@ sealed interface AppNavKey : NavKey {
     @Serializable
     data object Onboarding : AppNavKey
 
+    /** Adjusting the swipe up area, over the home page, on top of settings so it returns there */
+    @Serializable
+    data object EditSwipeUpArea : AppNavKey
+
     sealed interface Settings : AppNavKey {
         @Serializable
         data object MainSettingsPage : AppNavKey

@@ -236,6 +236,9 @@ class MainHomeScreenActivity : ComponentActivity() {
                     entry<AppNavKey.Onboarding> {
                         Onboarding()
                     }
+                    entry<AppNavKey.EditSwipeUpArea> {
+                        SwipeUpAreaEditScreen(onClose = { backStack.removeLastOrNull() })
+                    }
                     entry<AppNavKey.Settings.MainSettingsPage> {
                         MainSettingsPage(
                             goBack = {
