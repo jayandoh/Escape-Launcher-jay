@@ -2,6 +2,7 @@ package com.geecee.escapelauncher
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,10 +53,10 @@ import com.geecee.escapelauncher.feature.settings.openchallenges.OpenChallengeSe
 import com.geecee.escapelauncher.feature.settings.privacypolicy.PrivacyPolicyDialog
 import com.geecee.escapelauncher.feature.settings.theme.ThemeOptions
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainHomeScreenActivity : ComponentActivity() {
@@ -175,6 +176,21 @@ class MainHomeScreenActivity : ComponentActivity() {
             widgetHostManager.stopListening()
         } catch (e: Exception) {
             Log.e("Widgets", "Error stopping AppWidgetHost in onStop", e)
+        }
+
+        // Stopping while the screen is off means the launcher was showing when it turned off,
+        // since opening another app stops the launcher while the screen is still on. Reset to
+        // the home page now, without animating, so waking the phone lands there with no jump.
+        // ACTION_SCREEN_OFF can't make this distinction as the launcher is already stopped by
+        // the time it arrives.
+        if (!getSystemService(PowerManager::class.java).isInteractive) {
+            when (activeBackStack?.lastOrNull()) {
+                null, AppNavKey.Onboarding -> {} // Don't leave onboarding or navigate before composition
+                else -> {
+                    navRouter.navigateTo(AppNavKey.Home, true)
+                    navRouter.scrollToMainPage(animated = false)
+                }
+            }
         }
     }
 

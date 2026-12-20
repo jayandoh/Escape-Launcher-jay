@@ -184,7 +184,7 @@ fun MainPagerScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.scrollToMainPageEvent.collect { animated ->
-            // Pressing home closes the search overlay
+            // Going home closes the search overlay
             appsListViewModel.closeSearchOverlay()
             val targetPage = getMainPageIndex()
             coroutineScope.launch {
@@ -196,8 +196,13 @@ fun MainPagerScreen(
                             )
                         )
                     } else {
-                        pagerState.scrollToPage(targetPage)
+                        // Requests rather than suspending scrolls: the pager isn't laid out while the
+                        // screen is off, so scrollToPage wouldn't run until it turns back on
+                        pagerState.requestScrollToPage(targetPage)
                     }
+                }
+                if (!animated) {
+                    appsListScrollState.requestScrollToItem(0)
                 }
             }
         }
