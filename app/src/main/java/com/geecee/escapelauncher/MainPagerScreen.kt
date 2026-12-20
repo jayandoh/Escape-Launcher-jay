@@ -84,6 +84,10 @@ fun MainPagerScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.updateLauncherStatus()
             }
+            // Leaving the launcher, e.g. for an app shortcut started from the search, closes the search
+            if (event == Lifecycle.Event.ON_STOP) {
+                appsListViewModel.closeSearchOverlay()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
