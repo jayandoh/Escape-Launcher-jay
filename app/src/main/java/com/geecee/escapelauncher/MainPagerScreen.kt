@@ -98,9 +98,6 @@ fun MainPagerScreen(
     val appsAlignment by appsListViewModel.appsAlignment.collectAsState(initial = DefaultSettingsUi.APPS_ALIGNMENT)
     val showScreenTimeApp by appsListViewModel.showScreenTimeApp.collectAsState(initial = DefaultSettings.SHOW_SCREEN_TIME_APP)
     val showWallpaper by appsListViewModel.showWallpaper.collectAsState(initial = DefaultSettings.SHOW_WALLPAPER)
-    val autoOpenAppsInSearch by appsListViewModel.automaticallyOpenAppsInSearch.collectAsState(
-        initial = DefaultSettings.AUTOMATICALLY_OPEN_APPS_IN_SEARCH
-    )
     val showBottomSheet by bottomSheetViewModel.showBottomSheet.collectAsState()
     val bottomSheetApp by bottomSheetViewModel.bottomSheetApp.collectAsState()
     val bottomSheetActions by bottomSheetViewModel.bottomSheetActions.collectAsState()
@@ -135,6 +132,11 @@ fun MainPagerScreen(
             delay(500.milliseconds)
             viewModel.snapToMainPage()
         }
+    }
+
+    // Quick search: open the app a search has narrowed down to
+    LaunchedEffect(appsListViewModel) {
+        appsListViewModel.quickSearchMatches.collect { app -> appLaunchViewModel.openApp(app) }
     }
 
     // Make it that if you go back you go back to main page
@@ -291,7 +293,6 @@ fun MainPagerScreen(
                 appsAlignment = appsAlignment,
                 showScreenTimeApp = showScreenTimeApp,
                 showWallpaper = showWallpaper,
-                autoOpenAppInSearch = autoOpenAppsInSearch,
                 onSearchExpandedChanged = { value -> appsListViewModel.onSearchExpandedChanged(value) },
                 onSearchTextChanged = { value -> appsListViewModel.onSearchTextChanged(value) })
         }

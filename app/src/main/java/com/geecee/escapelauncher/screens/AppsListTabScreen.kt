@@ -34,7 +34,6 @@ fun AppsListTabScreen(
     appsAlignment: Alignment.Horizontal,
     showScreenTimeApp: Boolean,
     showWallpaper: Boolean,
-    autoOpenAppInSearch: Boolean,
     onSearchExpandedChanged: (Boolean) -> Unit,
     onSearchTextChanged: (String) -> Unit,
     appsListTabs: List<TabbedScreen?>,
@@ -91,12 +90,7 @@ fun AppsListTabScreen(
             onSearchExpandedChanged(it)
             doHapticFeedBack(haptics, hapticFeedbackEnabled)
         },
-        onSearchTextChanged = { query: String ->
-            onSearchTextChanged(query)
-            if (autoOpenAppInSearch && query.length >= 2 && apps.size == 1) {
-                handleAppClick(apps.first())
-            }
-        },
+        onSearchTextChanged = onSearchTextChanged,
         onSearchDone = { _: String, keyboardController: SoftwareKeyboardController? ->
             if (apps.isNotEmpty()) {
                 keyboardController?.hide()
