@@ -8,6 +8,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -27,19 +28,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geecee.escapelauncher.core.common.DefaultSettings
+import com.geecee.escapelauncher.core.common.SwipeUpArea
 import com.geecee.escapelauncher.core.domain.managedprofiles.ManagedProfileType
 import com.geecee.escapelauncher.core.model.InstalledApp
 import com.geecee.escapelauncher.core.ui.DefaultSettingsUi
 import com.geecee.escapelauncher.core.ui.composables.TabbedScreen
 import com.geecee.escapelauncher.core.ui.utils.doHapticFeedBack
+import com.geecee.escapelauncher.core.ui.utils.swipeUpFromBottom
 import com.geecee.escapelauncher.feature.appslist.AppsListViewModel
+import com.geecee.escapelauncher.feature.appslist.SearchKeyboardDrag
+import com.geecee.escapelauncher.feature.appslist.SearchOverlay
 import com.geecee.escapelauncher.feature.homescreen.HomeScreen
 import com.geecee.escapelauncher.feature.screentime.ScreenTimeDashboard
 import com.geecee.escapelauncher.feature.screentime.ScreenTimeViewModel
@@ -53,9 +60,9 @@ import com.geecee.escapelauncher.screens.HomeWeatherImpl
 import com.geecee.escapelauncher.screens.HomeWidgetSlot
 import com.geecee.escapelauncher.screens.OpenChallengeOverlay
 import com.geecee.escapelauncher.screens.ParentBottomSheetOverlay
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Main composable for home screen:
@@ -103,6 +110,17 @@ fun MainPagerScreen(
     val bottomSheetActions by bottomSheetViewModel.bottomSheetActions.collectAsState()
     val bottomSheetShortcutActions by bottomSheetViewModel.shortcutActions.collectAsState()
     val openChallengeVisible by appLaunchViewModel.showOpenChallenge
+    val swipeUpToSearch by appsListViewModel.swipeUpToSearch.collectAsState(initial = DefaultSettings.SWIPE_UP_TO_SEARCH)
+    val searchOverlayOpen by appsListViewModel.searchOverlayOpen.collectAsState()
+    val searchOverlayText by appsListViewModel.searchOverlayText.collectAsState()
+    val searchOverlayResults by appsListViewModel.searchOverlayResults.collectAsState()
+    // Where the swipe up area ends
+    val swipeUpAreaHeightDp by appsListViewModel.swipeUpAreaHeightDp.collectAsState()
+    val density = LocalDensity.current
+
+    // Lets the swipe that opens the search pull the keyboard up with the finger
+    val view = LocalView.current
+    val searchKeyboardDrag = remember(view) { SearchKeyboardDrag(view, coroutineScope) }
 
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -128,6 +146,7 @@ fun MainPagerScreen(
         appLaunchViewModel.appLaunchedEvents.collect { packageName ->
             screenTimeViewModel.onAppOpened(packageName)
             appsListViewModel.onSearchExpandedChanged(false)
+            appsListViewModel.closeSearchOverlay()
             doHapticFeedBack(haptics, hapticFeedbackEnabled)
             delay(500.milliseconds)
             viewModel.snapToMainPage()
@@ -152,8 +171,21 @@ fun MainPagerScreen(
         }
     }
 
+    // While the search overlay is open, back closes it and stays on the same page.
+    // The keyboard handles the first back press itself.
+    BackHandler(enabled = searchOverlayOpen) {
+        appsListViewModel.closeSearchOverlay()
+    }
+
+    // Turning the setting off closes the search overlay
+    LaunchedEffect(swipeUpToSearch) {
+        if (!swipeUpToSearch) appsListViewModel.closeSearchOverlay()
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.scrollToMainPageEvent.collect { animated ->
+            // Pressing home closes the search overlay
+            appsListViewModel.closeSearchOverlay()
             val targetPage = getMainPageIndex()
             coroutineScope.launch {
                 if (pagerState.currentPage != targetPage || pagerState.currentPageOffsetFraction != 0f) {
@@ -249,53 +281,101 @@ fun MainPagerScreen(
         }
     }
 
-    // Home Screen Pages
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier
+    // Home Screen Pages, with swipe up to search from anywhere along the bottom
+    Box(
+        Modifier
             .fillMaxSize()
-            .combinedClickable(onClick = {}, onLongClickLabel = "", onLongClick = {
-                viewModel.openSettings()
-                viewModel.setFirstTimeHelp(false)
-            }, indication = null, interactionSource = interactionSource, onDoubleClick = {
-                // Turn screen off
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    if (doubleTapToLock) {
-                        viewModel.lockScreen()
-                    }
-                }
-            })
-    ) { page ->
-        when (page) {
-            screenTimePageIndex -> ScreenTimeDashboard()
-
-            homePageIndex -> HomeScreen(
-                onAppClick = handleAppClick,
-                onAppLongClick = handleAppLongClick,
-                widget = {
-                    HomeWidgetSlot()
+            .swipeUpFromBottom(
+                enabled = swipeUpToSearch,
+                areaHeightPx = { height, gestureStrip ->
+                    SwipeUpArea.heightPx(swipeUpAreaHeightDp, height, gestureStrip, density.density)
                 },
-                glanceWidgets = {
-                    HomeWeatherImpl()
+                canStartFromZone = { !searchOverlayOpen },
+                takesOverAnyDrag = { searchKeyboardDrag.takesOverAnyDrag },
+                onSwipeStart = {
+                    val opening = !searchOverlayOpen
+                    searchKeyboardDrag.begin()
+                    if (opening) {
+                        // The apps list search pill may be open, e.g. with "Automatically Open Search"
+                        appsListViewModel.onSearchExpandedChanged(false)
+                        appsListViewModel.openSearchOverlay()
+                        doHapticFeedBack(haptics, hapticFeedbackEnabled)
+                    }
+                },
+                onSwipe = { distanceUp -> searchKeyboardDrag.drag(distanceUp) },
+                onSwipeEnd = { velocityUp -> searchKeyboardDrag.release(velocityUp) }
+            )
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .combinedClickable(onClick = {}, onLongClickLabel = "", onLongClick = {
+                    viewModel.openSettings()
+                    viewModel.setFirstTimeHelp(false)
+                }, indication = null, interactionSource = interactionSource, onDoubleClick = {
+                    // Turn screen off
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        if (doubleTapToLock) {
+                            viewModel.lockScreen()
+                        }
+                    }
                 })
+        ) { page ->
+            when (page) {
+                screenTimePageIndex -> ScreenTimeDashboard()
 
-            appsListPageIndex -> AppsListTabScreen(
-                scrollState = appsListScrollState,
-                appsListTabs = appsListTabs,
-                handleAppClick = handleAppClick,
-                handleAppLongClick = handleAppLongClick,
-                hapticFeedbackEnabled = hapticFeedbackEnabled,
-                appListItems = appsListItems,
-                apps = apps,
-                searchText = searchText,
-                searchExpanded = searchExpanded,
-                showSearchBox = showSearchBox,
-                appsAlignment = appsAlignment,
-                showScreenTimeApp = showScreenTimeApp,
-                showWallpaper = showWallpaper,
-                onSearchExpandedChanged = { value -> appsListViewModel.onSearchExpandedChanged(value) },
-                onSearchTextChanged = { value -> appsListViewModel.onSearchTextChanged(value) })
+                homePageIndex -> HomeScreen(
+                    onAppClick = handleAppClick,
+                    onAppLongClick = handleAppLongClick,
+                    widget = {
+                        HomeWidgetSlot()
+                    },
+                    glanceWidgets = {
+                        HomeWeatherImpl()
+                    })
+
+                appsListPageIndex -> AppsListTabScreen(
+                    scrollState = appsListScrollState,
+                    appsListTabs = appsListTabs,
+                    handleAppClick = handleAppClick,
+                    handleAppLongClick = handleAppLongClick,
+                    hapticFeedbackEnabled = hapticFeedbackEnabled,
+                    appListItems = appsListItems,
+                    apps = apps,
+                    searchText = searchText,
+                    searchExpanded = searchExpanded,
+                    showSearchBox = showSearchBox,
+                    appsAlignment = appsAlignment,
+                    showScreenTimeApp = showScreenTimeApp,
+                    showWallpaper = showWallpaper,
+                    onSearchExpandedChanged = { value -> appsListViewModel.onSearchExpandedChanged(value) },
+                    onSearchTextChanged = { value -> appsListViewModel.onSearchTextChanged(value) })
+            }
         }
+
+        // Swipe up search
+        SearchOverlay(
+            visible = searchOverlayOpen,
+            searchText = searchOverlayText,
+            results = searchOverlayResults.apps,
+            alignment = appsAlignment,
+            showWallpaper = showWallpaper,
+            keyboardDrag = searchKeyboardDrag,
+            onSearchTextChanged = { appsListViewModel.onSearchOverlayTextChanged(it) },
+            onSearchDone = { keyboardController ->
+                val bestMatch = searchOverlayResults.apps.firstOrNull()
+                if (searchOverlayText.isNotBlank() && bestMatch != null) {
+                    keyboardController?.hide()
+                    handleAppClick(bestMatch)
+                } else {
+                    doHapticFeedBack(haptics, hapticFeedbackEnabled)
+                }
+            },
+            onAppClick = handleAppClick,
+            onDismiss = { appsListViewModel.closeSearchOverlay() },
+            onAppLongClick = handleAppLongClick
+        )
     }
 
     // Single Parent-level Bottom Sheet
