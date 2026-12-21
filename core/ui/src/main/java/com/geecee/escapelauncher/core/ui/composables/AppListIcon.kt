@@ -46,6 +46,7 @@ internal fun AppListIcon(
     var icon by remember(app, cache, sizePx) { mutableStateOf(cache.cached(app, sizePx)) }
     LaunchedEffect(app, cache, sizePx, version) {
         icon = cache.load(app, sizePx)
+            ?: icon // Uninstalled apps are still listed for a moment, so keep what is shown
             ?: packageManager.defaultActivityIcon.toBitmap(sizePx, sizePx).asImageBitmap()
     }
 

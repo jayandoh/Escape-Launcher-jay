@@ -8,7 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -171,6 +174,27 @@ class HomeScreenItemTest {
         countingCache.remove(calendar.packageName, calendar.user)
 
         composeTestRule.waitUntil { loads.get() == 2 }
+    }
+
+    @Test
+    fun iconStays_whenItsAppIsUninstalled() {
+        val red = ImageBitmap(1, 1).also { Canvas(it).drawRect(0f, 0f, 1f, 1f, Paint().apply { color = Color.Red }) }
+        val loads = AtomicInteger()
+        val uninstalledCache = AppIconCache { _, _ -> if (loads.incrementAndGet() == 1) red else null }
+        cache = uninstalledCache
+        setRow()
+        composeTestRule.waitUntil { iconCentre() == Color.Red }
+
+        uninstalledCache.remove(calendar.packageName, calendar.user)
+        composeTestRule.waitUntil { loads.get() == 2 }
+        composeTestRule.waitForIdle()
+
+        assertEquals(Color.Red, iconCentre())
+    }
+
+    private fun iconCentre(): Color {
+        val pixels = icon().captureToImage().toPixelMap()
+        return pixels[pixels.width / 2, pixels.height / 2]
     }
 
     private fun iconSizePx() = with(composeTestRule.density) { EXPECTED_TEXT_SIZE.roundToPx() }
