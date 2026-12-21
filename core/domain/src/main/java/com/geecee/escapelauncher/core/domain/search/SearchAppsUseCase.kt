@@ -1,5 +1,6 @@
 package com.geecee.escapelauncher.core.domain.search
 
+import com.geecee.escapelauncher.core.domain.apps.GetArchivedAppsUseCase
 import com.geecee.escapelauncher.core.domain.repository.android.AppsRepository
 import com.geecee.escapelauncher.core.domain.repository.db.ModifiedAppsRepository
 import com.geecee.escapelauncher.core.model.InstalledApp
@@ -9,7 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /***
- * Use case to return all installed apps filtered with a query
+ * Use case to return all installed apps filtered with a query. Archived apps are left out, see [GetArchivedAppsUseCase]
  */
 class SearchAppsUseCase @Inject constructor(
     private val appsRepository: AppsRepository,
@@ -23,7 +24,7 @@ class SearchAppsUseCase @Inject constructor(
      */
     fun withQuery(queryFlow: Flow<String>, showHiddenFlow: Flow<Boolean>): Flow<AppSearchResult> {
         return combine(
-            appsRepository.mainUserApps,
+            appsRepository.mainUserApps.map { apps -> apps.filterNot { it.isArchived } },
             modifiedAppsRepository.getHiddenPackageIdsFlow(),
             queryFlow,
             showHiddenFlow

@@ -20,6 +20,7 @@ class AppSearchResultTest {
     private fun app(name: String): InstalledApp = mockk {
         every { displayName } returns name
         every { packageName } returns "pkg.${name.lowercase()}"
+        every { isArchived } returns false
     }
 
     private val spotify = app("Spotify")

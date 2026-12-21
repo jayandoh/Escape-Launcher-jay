@@ -54,6 +54,9 @@
     <string name="work_apps_are_paused_you_wont_recieve_notifications">Work apps are paused. You won\'t receive notifications from them.</string>
     <string name="lock">Lock</string>
 
+    <!-- Archived apps strings -->
+    <string name="archive">Archive</string>
+
     <!-- Hidden Apps strings-->
     <string name="hidden_apps">Hidden Apps</string>
     <string name="swipe_to_show_app">Swipe to unhide app</string>

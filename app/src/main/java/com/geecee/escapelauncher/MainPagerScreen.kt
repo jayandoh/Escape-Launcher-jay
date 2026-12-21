@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -41,10 +43,13 @@ import com.geecee.escapelauncher.core.common.SwipeUpArea
 import com.geecee.escapelauncher.core.domain.managedprofiles.ManagedProfileType
 import com.geecee.escapelauncher.core.model.InstalledApp
 import com.geecee.escapelauncher.core.ui.DefaultSettingsUi
+import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.TabbedScreen
 import com.geecee.escapelauncher.core.ui.utils.doHapticFeedBack
 import com.geecee.escapelauncher.core.ui.utils.swipeUpFromBottom
 import com.geecee.escapelauncher.feature.appslist.AppsListViewModel
+import com.geecee.escapelauncher.feature.appslist.ArchivedApps
+import com.geecee.escapelauncher.feature.appslist.ArchivedAppsViewModel
 import com.geecee.escapelauncher.feature.appslist.SearchKeyboardDrag
 import com.geecee.escapelauncher.feature.appslist.SearchOverlay
 import com.geecee.escapelauncher.feature.homescreen.HomeScreen
@@ -72,6 +77,7 @@ import kotlinx.coroutines.launch
 fun MainPagerScreen(
     viewModel: MainPagerScreenViewModel = hiltViewModel(),
     appsListViewModel: AppsListViewModel = hiltViewModel(),
+    archivedAppsViewModel: ArchivedAppsViewModel = hiltViewModel(),
     screenTimeViewModel: ScreenTimeViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
     bottomSheetViewModel: AppOptionsBottomSheetViewModel = hiltViewModel(),
     appLaunchViewModel: AppLaunchViewModel = hiltViewModel()
@@ -223,6 +229,7 @@ fun MainPagerScreen(
     // Generate Apps List tabs
     val isDefaultLauncher by viewModel.isDefaultLauncher.collectAsState()
     val canUseSecureFolder by appsListViewModel.canUseSecureFolder.collectAsStateWithLifecycle()
+    val archivedApps by archivedAppsViewModel.archivedApps.collectAsState()
     val appsListTabs = listOf(
         if (canUseSecureFolder) {
             TabbedScreen(
@@ -264,6 +271,22 @@ fun MainPagerScreen(
                         onWallpaper = showWallpaper,
                         onAppClick = { app -> handleAppClick(app) },
                         onAppLongClick = { app -> handleAppLongClick(app) })
+                })
+        } else {
+            null
+        },
+        // Comes and goes with the apps in it, so it stays last to leave the other tabs where they are
+        if (archivedApps.isNotEmpty()) {
+            TabbedScreen(
+                title = stringResource(R.string.archive), icon = Icons.Rounded.Archive, content = { padding ->
+                    ArchivedApps(
+                        apps = archivedApps,
+                        appsListAlignment = appsAlignment,
+                        showWallpaper = showWallpaper,
+                        padding = padding,
+                        onAppClick = handleAppClick,
+                        onAppLongClick = handleAppLongClick
+                    )
                 })
         } else {
             null
