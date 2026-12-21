@@ -1,7 +1,9 @@
 package com.geecee.escapelauncher.core.data.repository.android
 
 import android.content.Context
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -94,7 +96,8 @@ class AppsRepositoryImpl @Inject constructor(
                                 displayName = info.label.toString(),
                                 packageName = info.applicationInfo.packageName,
                                 componentName = info.componentName,
-                                user = userHandle
+                                user = userHandle,
+                                isArchived = info.isArchived()
                             )
                         )
                     }
@@ -108,6 +111,10 @@ class AppsRepositoryImpl @Inject constructor(
             .distinctBy { it.packageName + it.user.toString() }
             .sortedBy { it.displayName.lowercase() }
     }
+
+    // Apps can only be archived by the system from Android 15
+    private fun LauncherActivityInfo.isArchived(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && activityInfo.isArchived
 
     /**
      * Returns the app name from its package

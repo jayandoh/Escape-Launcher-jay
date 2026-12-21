@@ -44,6 +44,12 @@ fun AppsListTabScreen(
     val selectedTabIndex = remember { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
 
+    // The selected tab can go away, e.g. "Archive" once its last app is restored
+    val lastTabIndex = appsListTabs.count { it != null }
+    LaunchedEffect(lastTabIndex) {
+        if (selectedTabIndex.intValue > lastTabIndex) selectedTabIndex.intValue = 0
+    }
+
     // This bit is responsible for closing the keyboard and the search box when you press back
     val isImeVisible = WindowInsets.isImeVisible
     var keyboardWasVisible by remember { mutableStateOf(false) }
