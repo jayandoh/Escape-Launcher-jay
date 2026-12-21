@@ -256,7 +256,8 @@ fun SearchOverlay(
                                 alignment = alignment,
                                 shadow = showWallpaper,
                                 // The best match is what Enter opens, so it stands out
-                                color = if (index == 0) color else color.copy(alpha = 0.6f)
+                                color = if (index == 0) color else color.copy(alpha = 0.6f),
+                                app = app
                             )
                         }
                     }

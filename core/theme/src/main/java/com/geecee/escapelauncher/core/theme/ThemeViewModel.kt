@@ -55,6 +55,22 @@ class ThemeViewModel @Inject constructor(
         }
     }
 
+    val showAppIcons = appearanceRepository.showAppIcons
+
+    fun setShowAppIcons(value: Boolean) {
+        viewModelScope.launch {
+            appearanceRepository.setShowAppIcons(value)
+        }
+    }
+
+    val tintAppIcons = appearanceRepository.tintAppIcons
+
+    fun setTintAppIcons(value: Boolean) {
+        viewModelScope.launch {
+            appearanceRepository.setTintAppIcons(value)
+        }
+    }
+
     val nightMode = appearanceRepository.nightMode
 
     fun setNightMode(nightMode: Int) {

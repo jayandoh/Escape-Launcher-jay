@@ -68,7 +68,8 @@ fun AppsList(
                     shadow = showWallpaper,
                     color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
                     screenTimeColor = if (showWallpaper) MaterialTheme.colorScheme.secondaryFixed else MaterialTheme.colorScheme.primary,
-                    screenTimeAlpha = if (showWallpaper) 1f else 0.5f
+                    screenTimeAlpha = if (showWallpaper) 1f else 0.5f,
+                    app = item.app
                 )
             }
 

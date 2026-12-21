@@ -41,6 +41,14 @@ class AppearanceRepositoryImpl @Inject constructor(
     override suspend fun setShowWallpaper(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.SHOW_WALLPAPER] = enabled }
     }
+    override val showAppIcons: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.SHOW_APP_ICONS] ?: DefaultSettings.SHOW_APP_ICONS }
+    override suspend fun setShowAppIcons(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SHOW_APP_ICONS] = enabled }
+    }
+    override val tintAppIcons: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.TINT_APP_ICONS] ?: DefaultSettings.TINT_APP_ICONS }
+    override suspend fun setTintAppIcons(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.TINT_APP_ICONS] = enabled }
+    }
     override val blackBackground: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.BLACK_BACKGROUND] ?: DefaultSettings.BLACK_BACKGROUND }
     override suspend fun setBlackBackground(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.BLACK_BACKGROUND] = enabled }
