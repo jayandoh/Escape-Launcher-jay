@@ -18,6 +18,8 @@
     <string name="background">Background</string>
     <string name="colorful">Colorful</string>
     <string name="colours">Colours</string>
+    <string name="app_icons">App icons</string>
+    <string name="show_app_icons">Show app icons</string>
 
     <!-- Privacy and Analytics stuff -->
     <string name="Analytics" translatable="false">Analytics</string>
@@ -74,7 +76,6 @@
     <string name="remove_widget">Remove Widget</string>
     <string name="alignments">Alignments</string>
     <string name="choose_font">Choose Font</string>
-    <string name="show_app_icons">Show app icons</string>
     <string name="select_widget">Select Widget</string>
     <string name="manage_open_challenges">Manage App Countdown</string>
     <string name="manage_hidden_apps">Manage Hidden Apps</string>

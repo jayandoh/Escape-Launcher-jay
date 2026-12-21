@@ -166,14 +166,6 @@ fun MainSettingsPage(
                     onClick = { onNavigate(AppNavKey.Settings.ChooseFont) })
             }
 
-            item(key = "show_app_icons") {
-                SettingsSwitch(
-                    label = stringResource(id = R.string.show_app_icons),
-                    checked = uiState.showAppIcons,
-                    onCheckedChange = { mainSettingsPageViewModel.setShowAppIcons(it) }
-                )
-            }
-
             item(key = "show_status_bar") {
                 SettingsSwitch(
                     label = stringResource(id = R.string.show_status_bar),
