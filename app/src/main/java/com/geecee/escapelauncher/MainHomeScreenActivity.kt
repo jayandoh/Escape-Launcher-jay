@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import com.geecee.escapelauncher.core.navigation.NavRouter
 import com.geecee.escapelauncher.core.theme.EscapeTheme
 import com.geecee.escapelauncher.core.theme.motion.enterTransition
 import com.geecee.escapelauncher.core.theme.motion.exitTransition
+import com.geecee.escapelauncher.core.ui.composables.LocalAppIconCache
 import com.geecee.escapelauncher.feature.newwidgets.WidgetHostManager
 import com.geecee.escapelauncher.feature.newwidgets.options.WidgetOptions
 import com.geecee.escapelauncher.feature.onboarding.Onboarding
@@ -71,6 +73,9 @@ class MainHomeScreenActivity : ComponentActivity() {
     lateinit var widgetHostManager: WidgetHostManager
     @Inject
     lateinit var navRouter: NavRouter
+
+    @Inject
+    lateinit var appIconLoader: AppIconLoader
     private var activeBackStack: List<NavKey>? = null
 
     override fun onStart() {
@@ -128,8 +133,14 @@ class MainHomeScreenActivity : ComponentActivity() {
         setContent {
             val destination = startDestination
             if (destination != null) {
+                val showAppIcons by globalViewModel.showAppIcons.collectAsState()
+
                 EscapeTheme {
-                    SetupNavDisplay(destination)
+                    CompositionLocalProvider(
+                        LocalAppIconCache provides if (showAppIcons) appIconLoader.cache else null
+                    ) {
+                        SetupNavDisplay(destination)
+                    }
                 }
             }
         }

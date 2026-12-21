@@ -2,6 +2,7 @@ package com.geecee.escapelauncher
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.geecee.escapelauncher.core.common.DefaultSettings
 import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.OnboardingRepository
@@ -23,6 +24,14 @@ class GlobalViewModel @Inject constructor(
     val firstTime = onboardingRepository.firstTime
     val showStatusBar = appearanceRepository.showStatusBar
     val showWallpaper = appearanceRepository.showWallpaper
+
+    // Read straight away, so app names don't move when the launcher first shows
+    val showAppIcons = appearanceRepository.showAppIcons
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = DefaultSettings.SHOW_APP_ICONS
+        )
 
     /**
      * The initialization state for the splash screen.
