@@ -7,7 +7,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,12 +50,12 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 @Composable
 fun AnimatedPillSearchBar(
+    modifier: Modifier = Modifier,
     searchText: String,
     isExpanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onSearchTextChanged: (String) -> Unit,
     onSearchDone: (String, SoftwareKeyboardController?) -> Unit,
-    modifier: Modifier = Modifier,
     autoFocus: Boolean = false
 ) {
     val scope = rememberCoroutineScope()
@@ -105,32 +104,31 @@ fun AnimatedPillSearchBar(
     }
 
     Surface(
-        shape = RoundedCornerShape(animatedRadius),
-        modifier = modifier
-            .width(width)
-            .height(56.dp)
-            .combinedClickable(
-                interactionSource = interactionSource
-            ) {
-                if (!isMorphed) {
-                    isMorphed = true
-                    scope.launch {
-                        delay(200.milliseconds)
-                        isMorphed = false
-                    }
-                } else {
+        onClick = {
+            if (!isMorphed) {
+                isMorphed = true
+                scope.launch {
+                    delay(200.milliseconds)
                     isMorphed = false
                 }
+            } else {
+                isMorphed = false
+            }
 
-                onExpandedChange(!isExpanded)
-            },
+            onExpandedChange(!isExpanded)
+        },
+        shape = RoundedCornerShape(animatedRadius),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .width(width)
+            .height(56.dp),
         color = MaterialTheme.colorScheme.secondary
     ) {
         Box(
             modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                imageVector = Icons.Rounded.Search,
                 contentDescription = "Search",
                 tint = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier

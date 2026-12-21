@@ -80,6 +80,14 @@ class SearchKeyboardDrag(private val view: View, private val scope: CoroutineSco
         private set
     var fingerDown = false
         private set
+    /**
+     * Where the keyboard came to rest after the last swipe: true up, false down, null while a swipe is under
+     * way or if it never settled.
+     * For a frame after the keyboard is handed back to Android, its reported height can still be the other end,
+     * so this is what tells the search whether to stay open.
+     */
+    var restedOpen by mutableStateOf<Boolean?>(null)
+        private set
 
     /** While the search is moving or fading out, any vertical drag anywhere takes it over */
     val takesOverAnyDrag: Boolean
@@ -150,6 +158,7 @@ class SearchKeyboardDrag(private val view: View, private val scope: CoroutineSco
         active = true
         failed = false
         fingerDown = true
+        restedOpen = null
         releaseVelocity = null
         distance = 0f
         settleJob?.cancel()
@@ -204,6 +213,7 @@ class SearchKeyboardDrag(private val view: View, private val scope: CoroutineSco
         if (c != null && !c.isFinished && !c.isCancelled) c.finish(false)
         nestedDragging = false
         fingerDown = false
+        restedOpen = null
         active = false
     }
 
@@ -297,6 +307,7 @@ class SearchKeyboardDrag(private val view: View, private val scope: CoroutineSco
                 controller = null
                 settleJob = null
                 if (!c.isFinished && !c.isCancelled) c.finish(open)
+                restedOpen = open
                 active = false
             }
         }

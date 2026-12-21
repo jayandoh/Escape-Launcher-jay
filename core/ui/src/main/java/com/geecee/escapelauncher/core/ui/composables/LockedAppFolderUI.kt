@@ -17,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -41,16 +41,18 @@ import com.geecee.escapelauncher.core.theme.EscapeThemePreview
 import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.utils.MorphShape
 import com.geecee.escapelauncher.core.ui.utils.bouncyClickable
+import com.geecee.escapelauncher.core.ui.utils.wallpaperItemShadow
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LockedAppFolderUI(
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Lock,
+    icon: ImageVector = Icons.Rounded.Lock,
     buttonText: String = stringResource(R.string.unlock),
     text: String,
     subhead: String = "",
     iconContentDescription: String,
+    onWallpaper: Boolean = false,
     unlockClick: () -> Unit
 ) {
     val imageInteractionSource = remember { MutableInteractionSource() }
@@ -84,11 +86,8 @@ fun LockedAppFolderUI(
                 shape = MorphShape(imageMorph, imageMorphProgress),
                 modifier = Modifier
                     .size(250.dp)
-                    // The magic happens here:
                     .bouncyClickable(
-                        interactionSource = imageInteractionSource, // Pass it so MorphShape knows when it's pressed!
-                        onClick = { /* Image click does nothing, just bounces! */ }
-                    ),
+                        interactionSource = imageInteractionSource, onClick = {}),
             ) {
                 Box(Modifier.fillMaxSize()) {
                     Icon(
@@ -105,33 +104,38 @@ fun LockedAppFolderUI(
 
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    shadow = (wallpaperItemShadow(
+                        MaterialTheme.colorScheme.scrim, onWallpaper
+                    ))
+                ),
+                color = if (onWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center
             )
 
             Text(
                 text = subhead,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    shadow = (wallpaperItemShadow(
+                        MaterialTheme.colorScheme.scrim, onWallpaper
+                    ))
+                ),
+                color = if (onWallpaper) MaterialTheme.colorScheme.secondaryFixed else MaterialTheme.colorScheme.secondary,
                 textAlign = TextAlign.Center
             )
 
             Spacer(Modifier.height(25.dp))
 
-            // Replaced the Button with a Box to avoid default Material ripples fighting the bounce
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .height(100.dp)
                     .aspectRatio(2f)
-                    .clip(RoundedCornerShape(50.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    // The magic happens here again:
                     .bouncyClickable {
                         unlockClick()
                     }
-            ) {
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(MaterialTheme.colorScheme.primary)) {
                 Text(
                     text = buttonText,
                     style = MaterialTheme.typography.bodyLarge,

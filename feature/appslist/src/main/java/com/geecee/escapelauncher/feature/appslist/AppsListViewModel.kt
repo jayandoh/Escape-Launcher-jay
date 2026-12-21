@@ -1,48 +1,64 @@
 package com.geecee.escapelauncher.feature.appslist
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.geecee.escapelauncher.core.common.isMainUserApp
-import com.geecee.escapelauncher.core.domain.apps.AppActionType
-import com.geecee.escapelauncher.core.domain.apps.GetAppActionsUseCase
-import com.geecee.escapelauncher.core.domain.apps.GetAppShortcutsUseCase
-import com.geecee.escapelauncher.core.domain.apps.OpenAppDetailsUseCase
-import com.geecee.escapelauncher.core.domain.apps.StartShortcutUseCase
-import com.geecee.escapelauncher.core.domain.apps.UninstallAppUseCase
+import com.geecee.escapelauncher.core.common.formatScreenTime
+import com.geecee.escapelauncher.core.domain.repository.db.ScreenTimeRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.ScreenTimeSettingsRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.SearchSettingsRepository
 import com.geecee.escapelauncher.core.domain.search.AppSearchResult
 import com.geecee.escapelauncher.core.domain.search.SearchAppsUseCase
-import com.geecee.escapelauncher.core.domain.search.quickSearchMatch
-import com.geecee.escapelauncher.core.domain.repository.db.ModifiedAppsRepository
-import com.geecee.escapelauncher.core.domain.repository.settings.*
-import com.geecee.escapelauncher.core.model.AppAction
+import com.geecee.escapelauncher.core.domain.search.quickSearchMatches
+import com.geecee.escapelauncher.core.domain.securefolder.CanUseSamsungSecureFolderUseCase
+import com.geecee.escapelauncher.core.domain.securefolder.LaunchSecureFolderUseCase
 import com.geecee.escapelauncher.core.model.InstalledApp
-import com.geecee.escapelauncher.core.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class AppListItem(
+    val app: InstalledApp,
+    val formattedTime: String? = null
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AppsListViewModel @Inject constructor(
     appearanceRepository: AppearanceRepository,
     private val searchSettingsRepository: SearchSettingsRepository,
-    launcherBehaviorRepository: LauncherBehaviorRepository,
     screenTimeSettingsRepository: ScreenTimeSettingsRepository,
-    private val modifiedAppsRepository: ModifiedAppsRepository,
-    private val getAppActionsUseCase: GetAppActionsUseCase,
-    private val getAppShortcutsUseCase: GetAppShortcutsUseCase,
-    private val startShortcutUseCase: StartShortcutUseCase,
-    private val uninstallAppUseCase: UninstallAppUseCase,
-    private val openAppDetailsUseCase: OpenAppDetailsUseCase,
-    searchAppsUseCase: SearchAppsUseCase
+    searchAppsUseCase: SearchAppsUseCase,
+    screenTimeRepository: ScreenTimeRepository,
+    @ApplicationContext private val context: Context,
+    private val canUseSamsungSecureFolderUseCase: CanUseSamsungSecureFolderUseCase,
+    val launchSecureFolderUseCase: LaunchSecureFolderUseCase
 ) : ViewModel() {
-    // UI Events
-    private val _uiEvent = MutableSharedFlow<AppsListUiEvent>()
-    val uiEvent = _uiEvent.asSharedFlow()
-
     // Settings
     val showScreenTimeApp = screenTimeSettingsRepository.showScreenTimeApp
     val appsAlignment = appearanceRepository.appsAlignment.map { alignment ->
@@ -65,7 +81,6 @@ class AppsListViewModel @Inject constructor(
     fun setSwipeUpAreaHeightDp(heightDp: Float?) {
         viewModelScope.launch { searchSettingsRepository.setSwipeUpAreaHeightDp(heightDp) }
     }
-    val hapticFeedBackEnabled = launcherBehaviorRepository.hapticFeedBackEnabled
     val showWallpaper = appearanceRepository.showWallpaper
 
     // Search
@@ -73,6 +88,7 @@ class AppsListViewModel @Inject constructor(
     val searchText: StateFlow<String> = _searchText.asStateFlow()
     private val _searchExpanded = MutableStateFlow(false)
     val searchExpanded: StateFlow<Boolean> = _searchExpanded.asStateFlow()
+
     fun onSearchTextChanged(query: String) {
         if (_searchExpanded.value) {
             _searchText.value = query
@@ -126,105 +142,58 @@ class AppsListViewModel @Inject constructor(
 
     // Quick search: the app to open automatically once a search narrows down to it.
     // Each result carries its own query, so a list from an earlier keystroke can never trigger it.
-    private fun quickSearchMatches(results: Flow<AppSearchResult>): Flow<InstalledApp> =
-        combine(results, automaticallyOpenAppsInSearch) { result, enabled ->
-            if (enabled) result.quickSearchMatch() else null
-        }.distinctUntilChanged().filterNotNull()
     val quickSearchMatches: Flow<InstalledApp> = merge(
-        quickSearchMatches(searchResults),
-        quickSearchMatches(searchOverlayResults)
+        searchResults.quickSearchMatches(automaticallyOpenAppsInSearch),
+        searchOverlayResults.quickSearchMatches(automaticallyOpenAppsInSearch)
     )
 
+    private fun getToday(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
-    // Bottom sheet
-    private val _showBottomSheet = MutableStateFlow(false)
-    val showBottomSheet: StateFlow<Boolean> = _showBottomSheet.asStateFlow()
-    fun setBottomSheetVisible(visibility: Boolean) {
-        _showBottomSheet.value = visibility
-    }
-    fun setBottomSheetApp(app: InstalledApp?) {
-        _bottomSheetApp.value = app
-    }
-    private val _bottomSheetApp = MutableStateFlow<InstalledApp?>(null)
-    val bottomSheetApp: StateFlow<InstalledApp?> = _bottomSheetApp.asStateFlow()
+    private val todayFlow: Flow<String> = callbackFlow {
+        trySend(getToday())
 
-    // Actions
-    val bottomSheetActions: StateFlow<List<AppAction>> = _bottomSheetApp.flatMapLatest { app ->
-        if (app == null) flowOf(emptyList())
-        else getAppActionsUseCase(app.packageName).map { actionTypes ->
-            actionTypes.map { type ->
-                when (type) {
-                    AppActionType.Uninstall -> AppAction(
-                        labelRes = R.string.uninstall,
-                        onClick = { clickedApp ->
-                            uninstallAppUseCase(clickedApp)
-                            _showBottomSheet.value = false
-                        }
-                    )
-                    is AppActionType.ToggleFavorite -> AppAction(
-                        labelRes = if (type.isFavorite) R.string.rem_from_fav else R.string.add_to_fav,
-                        isVisible = { it.isMainUserApp() },
-                        onClick = { clickedApp ->
-                            viewModelScope.launch {
-                                if (type.isFavorite) {
-                                    modifiedAppsRepository.removeFavourite(clickedApp.packageName)
-                                } else {
-                                    modifiedAppsRepository.addFavourite(clickedApp.packageName)
-                                    _uiEvent.emit(AppsListUiEvent.NavigateHome)
-                                }
-                                _showBottomSheet.value = false
-                            }
-                        }
-                    )
-                    AppActionType.Hide -> AppAction(
-                        labelRes = R.string.hide,
-                        isVisible = { it.isMainUserApp() },
-                        onClick = { clickedApp ->
-                            viewModelScope.launch {
-                                modifiedAppsRepository.setHidden(clickedApp.packageName, true)
-                                _showBottomSheet.value = false
-                            }
-                        }
-                    )
-                    AppActionType.AppInfo -> AppAction(
-                        labelRes = R.string.app_info,
-                        onClick = { clickedApp ->
-                            openAppDetailsUseCase(clickedApp)
-                            _showBottomSheet.value = false
-                        }
-                    )
-                    AppActionType.AddChallenge -> AppAction(
-                        labelRes = R.string.add_open_challenge,
-                        isVisible = { it.isMainUserApp() },
-                        onClick = { clickedApp ->
-                            viewModelScope.launch {
-                                modifiedAppsRepository.setChallenge(clickedApp.packageName, true)
-                                _showBottomSheet.value = false
-                            }
-                        }
-                    )
-                }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                trySend(getToday())
             }
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
 
-    val shortcutActions: StateFlow<List<AppAction>> = _bottomSheetApp.map { app ->
-        if (app == null || !app.isMainUserApp()) return@map emptyList()
-        
-        getAppShortcutsUseCase(app.packageName).map { shortcut ->
-            AppAction(
-                label = shortcut.label,
-                onClick = { clickedApp ->
-                    startShortcutUseCase(clickedApp.packageName, shortcut.id)
-                    _showBottomSheet.value = false
-                    viewModelScope.launch {
-                        _uiEvent.emit(AppsListUiEvent.NavigateHome)
-                    }
-                }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+
+        awaitClose {
+            context.unregisterReceiver(receiver)
+        }
+    }.distinctUntilChanged()
+
+    private val todayUsageMap: Flow<Map<String, Long>> = todayFlow.flatMapLatest { today ->
+        screenTimeRepository.getScreenTimeListSortedFlow(today).map { list ->
+            list.associate { it.packageName to it.totalTime }
+        }
+    }
+
+    // Combined UI Model list to avoid LazyColumn recomposition explosion
+    val appListItems: StateFlow<List<AppListItem>> = combine(
+        apps,
+        showScreenTimeApp,
+        todayUsageMap
+    ) { appsList, showScreenTime, usageMap ->
+        appsList.map { app ->
+            val formattedTime = if (showScreenTime) {
+                val time = usageMap[app.packageName] ?: 0L
+                formatScreenTime(time)
+            } else {
+                null
+            }
+            AppListItem(
+                app = app,
+                formattedTime = formattedTime
             )
         }
     }.stateIn(
@@ -232,8 +201,16 @@ class AppsListViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
-}
 
-sealed class AppsListUiEvent {
-    data object NavigateHome : AppsListUiEvent()
+    // Secure folder
+    private val _canUseSecureFolder = MutableStateFlow(false)
+    val canUseSecureFolder: StateFlow<Boolean> = _canUseSecureFolder.asStateFlow()
+
+    init {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            viewModelScope.launch {
+                _canUseSecureFolder.value = canUseSamsungSecureFolderUseCase()
+            }
+        }
+    }
 }

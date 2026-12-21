@@ -42,9 +42,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AttachMoney
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.Icon
@@ -95,9 +95,9 @@ data class TabbedScreen(
 
 @Composable
 fun Tab(
+    modifier: Modifier = Modifier,
     text: String,
     icon: ImageVector,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
     selected: Boolean = true,
     showIcon: Boolean = true,
@@ -218,9 +218,9 @@ fun Tab(
 
 @Composable
 fun TabBar(
+    modifier: Modifier = Modifier,
     screens: List<TabbedScreen>,
     selectedTabIndex: MutableIntState,
-    modifier: Modifier = Modifier,
     reverse: Boolean = false,
 
     // Search stuff
@@ -501,15 +501,15 @@ fun PrevTab() {
 fun PrevTabBar() {
     EscapeThemePreview {
         TabBar(
-            listOf(
+            screens = listOf(
                 TabbedScreen(
                     title = "All Apps", icon = Icons.AutoMirrored.Filled.List
                 ),
                 TabbedScreen(
-                    title = "Private", icon = Icons.Default.Lock
+                    title = "Private", icon = Icons.Rounded.Lock
                 ),
                 TabbedScreen(
-                    title = "Money", icon = Icons.Default.AttachMoney
+                    title = "Money", icon = Icons.Rounded.AttachMoney
                 ),
             ), selectedTabIndex = remember { mutableIntStateOf(0) })
     }
@@ -549,11 +549,11 @@ fun PrevTabDisplay() {
                         }
                     }),
                 TabbedScreen(
-                    title = "Private", icon = Icons.Default.Lock, content = {
+                    title = "Private", icon = Icons.Rounded.Lock, content = {
                         Text("Locked Content", Modifier.padding(16.dp))
                     }),
                 TabbedScreen(
-                    title = "Money", icon = Icons.Default.AttachMoney
+                    title = "Money", icon = Icons.Rounded.AttachMoney
                 ),
             ),
                 selectedTabIndex = remember { mutableIntStateOf(0) },

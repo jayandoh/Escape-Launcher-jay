@@ -1,6 +1,5 @@
 package com.geecee.escapelauncher.core.ui.composables
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.geecee.escapelauncher.core.ui.utils.escapeShadow
+import com.geecee.escapelauncher.core.ui.utils.wallpaperItemShadow
 
 
 /**
@@ -22,7 +21,6 @@ import com.geecee.escapelauncher.core.ui.utils.escapeShadow
  *
  * If [showScreenTime] is enabled and [screenTime] is not null the screen time is written next to the app name.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreenItem(
     modifier: Modifier = Modifier,
@@ -55,7 +53,7 @@ fun HomeScreenItem(
             modifier = Modifier.padding(vertical = 15.dp),
             color = color,
             style = MaterialTheme.typography.bodyMedium.copy(
-                shadow = escapeShadow(
+                shadow = wallpaperItemShadow(
                     MaterialTheme.colorScheme.scrim,
                     shadow
                 )
@@ -71,7 +69,7 @@ fun HomeScreenItem(
                     .alpha(screenTimeAlpha),
                 color = screenTimeColor,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    shadow = escapeShadow(
+                    shadow = wallpaperItemShadow(
                         MaterialTheme.colorScheme.scrim,
                         shadow
                     )

@@ -3,10 +3,10 @@ package com.geecee.escapelauncher.core.domain.search
 import com.geecee.escapelauncher.core.domain.repository.android.AppsRepository
 import com.geecee.escapelauncher.core.domain.repository.db.ModifiedAppsRepository
 import com.geecee.escapelauncher.core.model.InstalledApp
+import jakarta.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import jakarta.inject.Inject
 
 /***
  * Use case to return all installed apps filtered with a query

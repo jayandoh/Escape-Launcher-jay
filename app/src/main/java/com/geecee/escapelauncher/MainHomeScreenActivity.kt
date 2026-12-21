@@ -1,17 +1,12 @@
 package com.geecee.escapelauncher
 
-import android.Manifest
 import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -37,62 +32,46 @@ import com.geecee.escapelauncher.core.analytics.AnalyticsProxy
 import com.geecee.escapelauncher.core.cloudmessaging.MessagingInitializer
 import com.geecee.escapelauncher.core.common.configureNavBar
 import com.geecee.escapelauncher.core.common.configureStatusBar
-import com.geecee.escapelauncher.core.common.formatScreenTime
-import com.geecee.escapelauncher.core.common.hasPermission
 import com.geecee.escapelauncher.core.data.worker.ClearOldDataWorker
+import com.geecee.escapelauncher.core.navigation.AppNavKey
+import com.geecee.escapelauncher.core.navigation.NavEvent
+import com.geecee.escapelauncher.core.navigation.NavRouter
 import com.geecee.escapelauncher.core.theme.EscapeTheme
 import com.geecee.escapelauncher.core.theme.motion.enterTransition
 import com.geecee.escapelauncher.core.theme.motion.exitTransition
-import com.geecee.escapelauncher.core.ui.recievers.ScreenOffReceiver
 import com.geecee.escapelauncher.feature.newwidgets.WidgetHostManager
+import com.geecee.escapelauncher.feature.newwidgets.options.WidgetOptions
 import com.geecee.escapelauncher.feature.onboarding.Onboarding
 import com.geecee.escapelauncher.feature.screentime.ScreenTimeViewModel
-import com.geecee.escapelauncher.feature.settings.Settings
+import com.geecee.escapelauncher.feature.settings.devoptions.DevOptions
+import com.geecee.escapelauncher.feature.settings.favourites.BulkFavouritesManager
+import com.geecee.escapelauncher.feature.settings.font.ChooseFont
+import com.geecee.escapelauncher.feature.settings.font.FontLicenceDialog
+import com.geecee.escapelauncher.feature.settings.hiddenapps.BulkManageHiddenApps
+import com.geecee.escapelauncher.feature.settings.mainpage.MainSettingsPage
+import com.geecee.escapelauncher.feature.settings.openchallenges.OpenChallengeSettings
+import com.geecee.escapelauncher.feature.settings.privacypolicy.PrivacyPolicyDialog
+import com.geecee.escapelauncher.feature.settings.theme.ThemeOptions
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
-
-/**
- * Type-safe navigation keys for the top-level app destinations.
- */
-sealed interface AppNavKey : NavKey {
-    @Serializable
-    data object Home : AppNavKey
-
-    @Serializable
-    data object Settings : AppNavKey
-
-    /** Adjusting the swipe up area, over the home page, on top of settings so it returns there */
-    @Serializable
-    data object EditSwipeUpArea : AppNavKey
-
-    @Serializable
-    data object Onboarding : AppNavKey
-}
 
 @AndroidEntryPoint
 class MainHomeScreenActivity : ComponentActivity() {
     private val globalViewModel: GlobalViewModel by viewModels()
-    private val mainPagerViewModel: MainPagerScreenViewModel by viewModels()
     private val screenTimeViewModel: ScreenTimeViewModel by viewModels()
 
     @Inject
     lateinit var analyticsProxy: AnalyticsProxy
     @Inject
     lateinit var messagingInitializer: MessagingInitializer
-
     @Inject
     lateinit var widgetHostManager: WidgetHostManager
-    private lateinit var screenOffReceiver: ScreenOffReceiver
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ -> }
-    private var runtimePermissionsRequested = false
+    @Inject
+    lateinit var navRouter: NavRouter
+    private var activeBackStack: List<NavKey>? = null
 
     override fun onStart() {
         super.onStart()
@@ -127,7 +106,7 @@ class MainHomeScreenActivity : ComponentActivity() {
             }
         }
 
-        // Set up the screen time tracking cleanup
+        // Set up the screen time tracking clean-up
         ClearOldDataWorker.scheduleDailyCleanup(this)
 
         // Determine start destination before hiding splash screen
@@ -142,31 +121,8 @@ class MainHomeScreenActivity : ComponentActivity() {
             startDestination == null || !globalViewModel.initializationState.value.isAllLoaded
         }
 
-        // Register screen off receiver
-        screenOffReceiver = ScreenOffReceiver {
-            // Screen turned off
-            if (screenTimeViewModel.hasActiveSession()) {
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val packageName = screenTimeViewModel.getActiveSessionPackageName() ?: ""
-                    if (packageName.isNotEmpty()) {
-                        screenTimeViewModel.onAppClosed(packageName)
-
-                        Log.i(
-                            "INFO",
-                            "Screen turned off with app $packageName open, stopping screen time counting at " + formatScreenTime(
-                                screenTimeViewModel.getScreenTime(packageName)
-                            )
-                        )
-                    }
-                }
-            }
-        }
-        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
-        registerReceiver(screenOffReceiver, filter)
-
-        // Subscribe to notifications via flavor-specific initializer
+        // Subscribe to notifications via flavour-specific initialiser
         messagingInitializer.initialize(this)
-
 
         // Set up the application content
         setContent {
@@ -185,18 +141,15 @@ class MainHomeScreenActivity : ComponentActivity() {
 
         // Responsible for taking you to the favourites page when you press the home button
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
-            goHomeIfOnboarded(animated = true)
-        }
-    }
-
-    /**
-     * Navigates to the home page unless onboarding is still in progress
-     */
-    private fun goHomeIfOnboarded(animated: Boolean) {
-        lifecycleScope.launch {
-            val isFirstTime = globalViewModel.firstTime.first()
-            if (!isFirstTime) {
-                globalViewModel.requestToGoHome(animated)
+            when (activeBackStack?.lastOrNull()) {
+                null, AppNavKey.Onboarding -> return // Don't leave onboarding or navigate before composition
+                AppNavKey.Home -> {
+                    navRouter.scrollToMainPage(animated = true)
+                }
+                else -> {
+                    navRouter.navigateTo(AppNavKey.Home, true)
+                    navRouter.scrollToMainPage(animated = false)
+                }
             }
         }
     }
@@ -204,12 +157,9 @@ class MainHomeScreenActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
 
-        // The user may have changed the default launcher while we were in the background
-        mainPagerViewModel.updateLauncherStatus()
-
         // Check if we need to update screen time when coming back from an app
-        if (screenTimeViewModel.hasActiveSession()) {
-            lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (screenTimeViewModel.hasActiveSession()) {
                 val packageName = screenTimeViewModel.getActiveSessionPackageName() ?: ""
                 if (packageName.isNotEmpty()) {
                     screenTimeViewModel.onAppClosed(packageName)
@@ -234,57 +184,13 @@ class MainHomeScreenActivity : ComponentActivity() {
         // ACTION_SCREEN_OFF can't make this distinction as the launcher is already stopped by
         // the time it arrives.
         if (!getSystemService(PowerManager::class.java).isInteractive) {
-            goHomeIfOnboarded(animated = false)
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-
-        // Stop the screen off receivers
-        if (::screenOffReceiver.isInitialized) {
-            unregisterReceiver(screenOffReceiver)
-        }
-    }
-
-
-    /**
-     * Requests the optional runtime permissions (notifications, location for weather) in a single
-     * system dialog. Only permissions that this build actually declares in its manifest are
-     * requested (the FOSS flavour declares neither), and the request is made at most once per
-     * process so the user isn't re-prompted every time they return to the home page.
-     */
-    private fun requestRuntimePermissionsOnce() {
-        if (runtimePermissionsRequested) return
-        runtimePermissionsRequested = true
-
-        val declaredPermissions = try {
-            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
-                )
-            } else {
-                @Suppress("DEPRECATION") // Replaced by the PackageInfoFlags overload above on API 33+
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            when (activeBackStack?.lastOrNull()) {
+                null, AppNavKey.Onboarding -> {} // Don't leave onboarding or navigate before composition
+                else -> {
+                    navRouter.navigateTo(AppNavKey.Home, true)
+                    navRouter.scrollToMainPage(animated = false)
+                }
             }
-            packageInfo.requestedPermissions.orEmpty().toSet()
-        } catch (e: PackageManager.NameNotFoundException) {
-            Log.e("Permissions", "Could not read own package info", e)
-            emptySet()
-        }
-
-        val wanted = buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            // Android 12+ ignores a FINE request that doesn't also include COARSE
-            add(Manifest.permission.ACCESS_COARSE_LOCATION)
-            add(Manifest.permission.ACCESS_FINE_LOCATION)
-        }.filter { it in declaredPermissions && !hasPermission(it) }
-
-        if (wanted.isNotEmpty()) {
-            permissionLauncher.launch(wanted.toTypedArray())
         }
     }
 
@@ -296,53 +202,29 @@ class MainHomeScreenActivity : ComponentActivity() {
     @Composable
     private fun SetupNavDisplay(startDestination: AppNavKey) {
         val backStack = rememberNavBackStack(startDestination)
+        activeBackStack = backStack
         val showWallpaper by globalViewModel.showWallpaper.collectAsState(initial = false)
 
-        // Responsible for going home when navigateHomeEvent happens
-        LaunchedEffect(globalViewModel.navigateHomeEvent) {
-            globalViewModel.navigateHomeEvent.collect { animated ->
-                // Clear the back stack and set Home as the only entry
-                if (backStack.lastOrNull() !is AppNavKey.Home) {
-                    backStack.removeAll { it !is AppNavKey.Home }
-                    if (backStack.isEmpty()) {
-                        backStack.add(AppNavKey.Home)
+        // Listener for all nav events
+        LaunchedEffect(Unit) {
+            navRouter.navigationEvents.collect { event ->
+                when (event) {
+                    is NavEvent.NavigateTo -> {
+                        if (event.clearBackStack) {
+                            backStack.removeAll { it != event.key }
+                            if (backStack.isEmpty() || backStack.last() != event.key) {
+                                backStack.add(event.key)
+                            }
+                        } else if (backStack.lastOrNull() != event.key) {
+                            backStack.add(event.key)
+                        }
                     }
-                }
-                if (animated) {
-                    launch {
-                        mainPagerViewModel.animatedGoToMainPage()
-                    }
-                    launch {
-                        delay(300.milliseconds)
-                        mainPagerViewModel.appsListScrollState.scrollToItem(0)
-                    }
-                } else {
-                    // Requests rather than suspending scrolls: the apps list isn't laid out
-                    // while it's off screen, so scrollToItem would never return and would
-                    // block every later request to go home
-                    mainPagerViewModel.requestGoToMainPage()
-                    mainPagerViewModel.appsListScrollState.requestScrollToItem(0)
-                }
-            }
-        }
 
-        // Go back to onboarding
-        LaunchedEffect(globalViewModel.replayOnBoardingEvent) {
-            globalViewModel.replayOnBoardingEvent.collect {
-                // Clear the back stack and set Onboarding as the only entry
-                if (backStack.lastOrNull() !is AppNavKey.Onboarding) {
-                    backStack.removeAll { it !is AppNavKey.Onboarding }
-                    if (backStack.isEmpty()) {
-                        backStack.add(AppNavKey.Onboarding)
+                    NavEvent.PopBackStack -> {
+                        if (backStack.size > 1) {
+                            backStack.removeLastOrNull()
+                        }
                     }
-                }
-                // Make sure the home is clean for when we get back there
-                launch {
-                    mainPagerViewModel.animatedGoToMainPage()
-                }
-                launch {
-                    delay(300.milliseconds)
-                    mainPagerViewModel.appsListScrollState.scrollToItem(0)
                 }
             }
         }
@@ -365,38 +247,56 @@ class MainHomeScreenActivity : ComponentActivity() {
                 ),
                 entryProvider = entryProvider {
                     entry<AppNavKey.Home> {
-                        // Ask for permissions as soon as you get to the homepage. Bad.
-                        LaunchedEffect(Unit) {
-                            requestRuntimePermissionsOnce()
-                        }
-
-                        MainPagerScreen(
-                            viewModel = mainPagerViewModel,
-                            onOpenSettings = { backStack.add(AppNavKey.Settings) }
-                        )
+                        MainPagerScreen()
                     }
-                    entry<AppNavKey.Settings> {
-                        Settings(
+                    entry<AppNavKey.Onboarding> {
+                        Onboarding()
+                    }
+                    entry<AppNavKey.EditSwipeUpArea> {
+                        SwipeUpAreaEditScreen(onClose = { backStack.removeLastOrNull() })
+                    }
+                    entry<AppNavKey.Settings.MainSettingsPage> {
+                        MainSettingsPage(
                             goBack = {
                                 backStack.removeLastOrNull()
                             },
-                            activity = this@MainHomeScreenActivity,
-                            editSwipeUpArea = { backStack.add(AppNavKey.EditSwipeUpArea) }
-                        )
-                    }
-                    entry<AppNavKey.EditSwipeUpArea> {
-                        SwipeUpAreaEditScreen(
-                            mainPagerViewModel = mainPagerViewModel,
-                            onClose = { backStack.removeLastOrNull() }
-                        )
-                    }
-                    entry<AppNavKey.Onboarding> {
-                        Onboarding(
-                            onFinished = {
-                                backStack.clear()
-                                backStack.add(AppNavKey.Home)
+                            onNavigate = { key ->
+                                if (backStack.lastOrNull() != key) {
+                                    backStack.add(key)
+                                }
                             }
                         )
+                    }
+                    entry<AppNavKey.Settings.HiddenApps> {
+                        BulkManageHiddenApps()
+                    }
+                    entry<AppNavKey.Settings.OpenChallenges> {
+                        OpenChallengeSettings()
+                    }
+                    entry<AppNavKey.Settings.ChooseFont> {
+                        ChooseFont { backStack.removeLastOrNull() }
+                    }
+                    entry<AppNavKey.Settings.DevOptions> {
+                        DevOptions { backStack.removeLastOrNull() }
+                    }
+                    entry<AppNavKey.Settings.Theme> {
+                        ThemeOptions(goBack = { backStack.removeLastOrNull() })
+                    }
+                    entry<AppNavKey.Settings.Widget> {
+                        WidgetOptions(onBackClick = { backStack.removeLastOrNull() })
+                    }
+                    entry<AppNavKey.Settings.BulkFavouriteApps> {
+                        BulkFavouritesManager()
+                    }
+                    entry<AppNavKey.Settings.FontLicences> {
+                        FontLicenceDialog {
+                            backStack.removeLastOrNull()
+                        }
+                    }
+                    entry<AppNavKey.Settings.PrivacyPolicy> {
+                        PrivacyPolicyDialog {
+                            backStack.removeLastOrNull()
+                        }
                     }
                 },
                 transitionSpec = {
@@ -406,7 +306,7 @@ class MainHomeScreenActivity : ComponentActivity() {
                     exitTransition()
                 },
                 predictivePopTransitionSpec = {
-                   exitTransition()
+                    exitTransition()
                 }
             )
         }

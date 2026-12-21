@@ -1,6 +1,5 @@
 package com.geecee.escapelauncher.feature.settings.theme
 
-import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -26,21 +25,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.geecee.escapelauncher.core.common.DefaultSettings.NIGHT_MODE_DARK
 import com.geecee.escapelauncher.core.common.DefaultSettings.NIGHT_MODE_SYNC
-import com.geecee.escapelauncher.core.theme.colours.AppColourScheme
 import com.geecee.escapelauncher.core.theme.ThemeViewModel
+import com.geecee.escapelauncher.core.theme.colours.AppColourScheme
 import com.geecee.escapelauncher.core.theme.colours.resolveColorScheme
 import com.geecee.escapelauncher.core.ui.R
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
 import com.geecee.escapelauncher.core.ui.composables.EscapeSubhead
-import com.geecee.escapelauncher.core.ui.composables.SettingsButton
-import com.geecee.escapelauncher.core.ui.composables.SettingsSingleChoiceSegmentedButtons
-import com.geecee.escapelauncher.core.ui.composables.SettingsSmallSpacer
-import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsNavigationItem
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSingleChoiceSegmentedButtons
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSmallSpacer
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSpacer
 import com.geecee.escapelauncher.core.ui.utils.toAndroidColor
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -51,16 +52,32 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * @param goBack When back button is pressed
  */
-@SuppressLint("MissingPermission")
 @Composable
 fun ThemeOptions(
     goBack: () -> Unit, themeViewModel: ThemeViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val modeChanged = remember { mutableStateOf(false) }
     val scheme by themeViewModel.theme.collectAsState()
     val showWallpaper by themeViewModel.showWallpaper.collectAsState(initial = false)
     val blackBackground by themeViewModel.blackBackground.collectAsState(initial = false)
     val nightMode by themeViewModel.nightMode.collectAsState(initial = NIGHT_MODE_SYNC)
+
+    val isSystemDark = isSystemInDarkTheme()
+    val isDark = when (nightMode) {
+        0 -> isSystemDark
+        1 -> true
+        2 -> false
+        else -> isSystemDark
+    }
+
+    val currentBackground = remember(scheme, isDark, blackBackground) {
+        if (blackBackground) {
+            Color.Black
+        } else {
+            scheme.resolveColorScheme(context, isDark).background
+        }
+    }
 
     val selectableThemes = remember(showWallpaper) {
         AppColourScheme.selectableThemes.filter { themeOption ->
@@ -111,11 +128,11 @@ fun ThemeOptions(
         ) {
 
             item(key = "header") {
-                EscapeHeader(goBack, stringResource(R.string.theme))
+                EscapeHeader(goBack = goBack, title = stringResource(R.string.theme))
             }
 
             item(key = "background_header") {
-                EscapeSubhead(stringResource(R.string.background))
+                EscapeSubhead(title = stringResource(R.string.background))
             }
 
             item(key = "background_segmented_button") {
@@ -130,12 +147,6 @@ fun ThemeOptions(
                     options = backgroundOptions,
                     selectedIndex = backgroundSelectedIndex,
                     onSelectedIndexChange = { index ->
-                        @Suppress(
-                            "UnnecessaryVariable",
-                            "RedundantSuppression"
-                        ) // This is created so we can get the value before it changes, for some reason Android Studio flags it.
-                        val preChangeIndex = backgroundSelectedIndex
-
                         when (index) {
                             0 -> themeViewModel.setBackgroundMode(
                                 showWallpaper = false, blackBackground = false
@@ -148,7 +159,7 @@ fun ThemeOptions(
                             )  // Wallpaper
                         }
 
-                        if (index != preChangeIndex) { // This is just so if you tap wallpaper when on wallpaper and change the theme, it doesn't get set back to wallpaper theme for example
+                        if (index != backgroundSelectedIndex) { // This is just so if you tap wallpaper when on wallpaper and change the theme, it doesn't get set back to wallpaper theme for example
                             modeChanged.value = true
                         }
                     },
@@ -163,22 +174,21 @@ fun ThemeOptions(
                     enter = fadeIn(tween(300)) + expandVertically(tween(300)),
                     exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
                 ) {
-                    val activeTheme = scheme
-                    val colour = activeTheme.resolveColorScheme().background
 
-                    SettingsButton(
+                    SettingsNavigationItem(
                         label = stringResource(R.string.match_system_wallpaper),
                         isTopOfGroup = false,
                         isBottomOfGroup = true,
                         onClick = {
-                            themeViewModel.setWallpaper(colour.toAndroidColor())
-                        }
+                            themeViewModel.setWallpaper(currentBackground.toAndroidColor())
+                        },
+                        diagonalArrow = true
                     )
                 }
             }
 
             item(key = "colours_header") {
-                EscapeSubhead(stringResource(R.string.colours))
+                EscapeSubhead(title = stringResource(R.string.colours))
             }
 
             item(key = "nightmode_segmented_button") {
@@ -219,11 +229,7 @@ fun ThemeOptions(
                     onClick = {
                         themeViewModel.setTheme(themeOption)
                     },
-                    isDark = when (nightMode) {
-                        0 -> isSystemInDarkTheme()
-                        1 -> true
-                        else -> false
-                    }
+                    isDark = isDark
                 )
             }
 

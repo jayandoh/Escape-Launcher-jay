@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.geecee.escapelauncher.core.ui.utils.escapeShadow
+import com.geecee.escapelauncher.core.ui.utils.wallpaperItemShadow
 
 /**
  * A composable that displays a small information widget with an optional icon and text.
@@ -38,6 +38,7 @@ import com.geecee.escapelauncher.core.ui.utils.escapeShadow
  */
 @Composable
 fun GlanceWidget(
+    modifier: Modifier = Modifier,
     text: String,
     icon: ImageVector?,
     iconContentDescription: String,
@@ -48,7 +49,7 @@ fun GlanceWidget(
     onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.clickable {
+        modifier = modifier.clickable {
             onClick()
         },
     ) {
@@ -84,14 +85,14 @@ fun GlanceWidget(
             color = color,
             style = if (small) {
                 MaterialTheme.typography.bodyMedium.copy(
-                    shadow = escapeShadow(
+                    shadow = wallpaperItemShadow(
                         MaterialTheme.colorScheme.scrim,
                         shadow
                     )
                 )
             } else {
                 MaterialTheme.typography.bodyLarge.copy(
-                    shadow = escapeShadow(
+                    shadow = wallpaperItemShadow(
                         MaterialTheme.colorScheme.scrim,
                         shadow
                     )
@@ -112,7 +113,7 @@ fun GlanceWidget(
 fun PrevGlanceWidget() {
     GlanceWidget(
         text = "6:30 AM",
-        icon = Icons.Default.Alarm,
+        icon = Icons.Rounded.Alarm,
         iconContentDescription = "Test",
         homeAlignment = Alignment.Start,
         small = false

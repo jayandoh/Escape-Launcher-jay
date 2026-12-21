@@ -7,6 +7,8 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -63,5 +65,33 @@ class AppSearchResultTest {
     @Test
     fun `quick search does not match when nothing matches`() {
         assertNull(AppSearchResult("spx", emptyList()).quickSearchMatch())
+    }
+
+    @Test
+    fun `quick search opens the app a query narrows down to`() = runTest {
+        val results = flow {
+            emit(AppSearchResult("s", listOf(spotify, speedtest)))
+            emit(AppSearchResult("sp", listOf(spotify)))
+        }
+
+        assertEquals(listOf(spotify), results.quickSearchMatches(flowOf(true)).toList())
+    }
+
+    @Test
+    fun `quick search ignores the list changing for the same query`() = runTest {
+        // e.g. Speedtest hidden or uninstalled while "sp" is typed
+        val results = flow {
+            emit(AppSearchResult("sp", listOf(spotify, speedtest)))
+            emit(AppSearchResult("sp", listOf(spotify)))
+        }
+
+        assertEquals(emptyList<InstalledApp>(), results.quickSearchMatches(flowOf(true)).toList())
+    }
+
+    @Test
+    fun `quick search does nothing while it is turned off`() = runTest {
+        val results = flowOf(AppSearchResult("sp", listOf(spotify)))
+
+        assertEquals(emptyList<InstalledApp>(), results.quickSearchMatches(flowOf(false)).toList())
     }
 }

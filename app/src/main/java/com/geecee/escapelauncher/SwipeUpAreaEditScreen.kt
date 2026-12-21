@@ -12,6 +12,9 @@ import com.geecee.escapelauncher.core.common.DefaultSettings
 import com.geecee.escapelauncher.feature.appslist.AppsListViewModel
 import com.geecee.escapelauncher.feature.appslist.SwipeUpAreaEditor
 import com.geecee.escapelauncher.feature.homescreen.HomeScreen
+import com.geecee.escapelauncher.feature.homescreen.HomeScreenViewModel
+import com.geecee.escapelauncher.screens.HomeWeatherImpl
+import com.geecee.escapelauncher.screens.HomeWidgetSlot
 import kotlinx.coroutines.flow.map
 
 /** The saved swipe up area height, once it has loaded */
@@ -27,18 +30,22 @@ private sealed interface SavedHeight {
  */
 @Composable
 fun SwipeUpAreaEditScreen(
-    mainPagerViewModel: MainPagerScreenViewModel,
     onClose: () -> Unit,
-    appsListViewModel: AppsListViewModel = hiltViewModel()
+    appsListViewModel: AppsListViewModel = hiltViewModel(),
+    homeViewModel: HomeScreenViewModel = hiltViewModel()
 ) {
-    val hapticFeedbackEnabled by mainPagerViewModel.hapticFeedBackEnabled.collectAsState(initial = DefaultSettings.HAPTIC_FEEDBACK)
+    val hapticFeedbackEnabled by homeViewModel.hapticFeedBackEnabled.collectAsState(initial = DefaultSettings.HAPTIC_FEEDBACK)
     // Wait for the real value, so the editor never starts at the default and then jumps
     val saved by remember { appsListViewModel.swipeUpAreaHeightDpUpdates.map { SavedHeight.Loaded(it) } }
         .collectAsState(initial = SavedHeight.Loading)
 
     Box(Modifier.fillMaxSize()) {
         // The editor covers it and takes every touch, so nothing on it can be opened while editing
-        HomeScreen()
+        HomeScreen(
+            homeViewModel = homeViewModel,
+            widget = { HomeWidgetSlot() },
+            glanceWidgets = { HomeWeatherImpl() }
+        )
 
         (saved as? SavedHeight.Loaded)?.let { loaded ->
             SwipeUpAreaEditor(

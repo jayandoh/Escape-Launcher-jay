@@ -2,10 +2,12 @@ package com.geecee.escapelauncher.feature.settings.devoptions
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.OnboardingRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.WeatherSettingsRepository
-import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
 import com.geecee.escapelauncher.core.domain.system.LockScreenUseCase
+import com.geecee.escapelauncher.core.navigation.AppNavKey
+import com.geecee.escapelauncher.core.navigation.NavRouter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.launch
@@ -15,7 +17,8 @@ class DevOptionsPageViewModel @Inject constructor(
     private val onboardingRepository: OnboardingRepository,
     private val weatherSettingsRepository: WeatherSettingsRepository,
     launcherBehaviorRepository: LauncherBehaviorRepository,
-    private val lockScreenUseCase: LockScreenUseCase
+    private val lockScreenUseCase: LockScreenUseCase,
+    val navRouter: NavRouter
 ) : ViewModel() {
     val firstTimeHelp = onboardingRepository.firstTimeHelp
     fun setFirstTimeHelp(value: Boolean) {
@@ -44,8 +47,6 @@ class DevOptionsPageViewModel @Inject constructor(
     }
 
     fun requestReplayOnboarding() {
-        viewModelScope.launch {
-            onboardingRepository.replayOnboardingEvent.emit(Unit)
-        }
+        navRouter.navigateTo(AppNavKey.Onboarding, true)
     }
 }

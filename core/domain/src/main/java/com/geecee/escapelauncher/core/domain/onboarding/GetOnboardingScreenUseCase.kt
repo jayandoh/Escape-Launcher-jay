@@ -1,7 +1,5 @@
 package com.geecee.escapelauncher.core.domain.onboarding
 
-import android.os.Build
-import androidx.annotation.VisibleForTesting
 import com.geecee.escapelauncher.core.domain.repository.AppConfiguration
 import jakarta.inject.Inject
 
@@ -16,6 +14,8 @@ enum class OnboardingScreen {
     STATISTICS,
     FAVORITES,
     DEFAULT_LAUNCHER,
+    LOCATION,
+    NOTIFICATIONS,
     ANALYTICS,
     ACCESSIBILITY,
     FINISHED
@@ -35,17 +35,6 @@ enum class OnboardingScreen {
 class GetOnboardingScreenUseCase @Inject constructor(
     private val appConfiguration: AppConfiguration,
 ) {
-    @get:VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    internal var sdkInt: Int = Build.VERSION.SDK_INT
-
-    @VisibleForTesting
-    internal constructor(
-        appConfiguration: AppConfiguration,
-        sdkInt: Int
-    ) : this(appConfiguration) {
-        this.sdkInt = sdkInt
-    }
-
     /**
      * Executes the use case to retrieve the ordered list of onboarding screens.
      *
@@ -60,18 +49,26 @@ class GetOnboardingScreenUseCase @Inject constructor(
      */
     operator fun invoke(): List<OnboardingScreen> {
         val isFoss = appConfiguration.isFoss
-        val showAccessibility = sdkInt >= Build.VERSION_CODES.P
+        val showAccessibility = appConfiguration.sdkInt >= MIN_SDK_ACCESSIBILITY
+        val showNotifications = !isFoss && appConfiguration.sdkInt >= MIN_SDK_NOTIFICATIONS
 
         val screens = listOfNotNull(
             OnboardingScreen.WELCOME,
             OnboardingScreen.STATISTICS,
             OnboardingScreen.FAVORITES,
             OnboardingScreen.DEFAULT_LAUNCHER,
+            if (!isFoss) OnboardingScreen.LOCATION else null,
+            if (showNotifications) OnboardingScreen.NOTIFICATIONS else null,
             if (!isFoss) OnboardingScreen.ANALYTICS else null,
             if (showAccessibility) OnboardingScreen.ACCESSIBILITY else null,
             OnboardingScreen.FINISHED
         )
 
         return screens
+    }
+
+    private companion object {
+        const val MIN_SDK_ACCESSIBILITY = 28 // Android 9 (Pie)
+        const val MIN_SDK_NOTIFICATIONS = 33
     }
 }

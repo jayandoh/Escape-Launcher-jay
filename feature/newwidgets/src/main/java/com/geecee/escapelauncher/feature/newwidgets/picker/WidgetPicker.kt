@@ -23,8 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -116,7 +116,7 @@ fun CustomWidgetPicker(
                             widgetAppData = appInfo,
                             widgets = widgets,
                             onWidgetSelected = onWidgetSelected,
-                            viewModel = viewModel
+                            onLogIconError = viewModel::logIconError
                         )
                     }
                 }
@@ -138,7 +138,7 @@ fun WidgetAppItem(
     widgetAppData: WidgetAppData,
     widgets: List<WidgetInfo>,
     onWidgetSelected: (AppWidgetProviderInfo) -> Unit,
-    viewModel: WidgetPickerViewModel
+    onLogIconError: (String, Exception) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     val rotationState by animateFloatAsState(targetValue = if (expanded) 180f else 0f) // The rotation of the arrow
@@ -173,7 +173,7 @@ fun WidgetAppItem(
                         try {
                             widgetAppData.icon?.toBitmap()?.asImageBitmap()
                         } catch (e: Exception) {
-                            viewModel.logIconError(widgetAppData.packageName, e)
+                            onLogIconError(widgetAppData.packageName, e)
                             null
                         }
                     }
@@ -194,7 +194,7 @@ fun WidgetAppItem(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = Icons.Rounded.Search,
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp),
                                 tint = MaterialTheme.colorScheme.onSurface
@@ -221,7 +221,7 @@ fun WidgetAppItem(
 
                 // Expand/collapse icon
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = if (expanded) "Collapse" else "Expand",
                     modifier = Modifier.rotate(rotationState),
                     tint = MaterialTheme.colorScheme.onSurface
@@ -239,7 +239,9 @@ fun WidgetAppItem(
                             WidgetPreview(
                                 widget = widget,
                                 onClick = { onWidgetSelected(widget.provider) },
-                                viewModel = viewModel
+                                onLogIconError = { error, e ->
+                                    onLogIconError(error, e)
+                                }
                             )
                         }
                     }
@@ -260,7 +262,7 @@ fun WidgetAppItem(
 fun WidgetPreview(
     widget: WidgetInfo,
     onClick: () -> Unit,
-    viewModel: WidgetPickerViewModel
+    onLogIconError: (String, Exception) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -288,7 +290,7 @@ fun WidgetPreview(
                             imageLoading = false
                         }
                     } catch (e: Exception) {
-                        viewModel.logIconError(widget.label + " from app" + widget.provider, e)
+                        onLogIconError(widget.label + " from app" + widget.provider, e)
                         withContext(Dispatchers.Main) {
                             imageLoading = false
                         }
@@ -320,7 +322,7 @@ fun WidgetPreview(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = Icons.Rounded.Search,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)

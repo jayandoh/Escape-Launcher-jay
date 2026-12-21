@@ -1,5 +1,6 @@
 package com.geecee.escapelauncher.feature.settings.mainpage
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geecee.escapelauncher.core.common.DefaultSettings
@@ -8,7 +9,12 @@ import com.geecee.escapelauncher.core.domain.launcher.SetDefaultLauncherUseCase
 import com.geecee.escapelauncher.core.domain.repository.AppConfiguration
 import com.geecee.escapelauncher.core.domain.repository.android.AppsRepository
 import com.geecee.escapelauncher.core.domain.repository.android.SystemActionsRepository
-import com.geecee.escapelauncher.core.domain.repository.settings.*
+import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.ClockRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.ScreenTimeSettingsRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.SearchSettingsRepository
+import com.geecee.escapelauncher.core.domain.repository.settings.WeatherSettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +47,8 @@ data class MainSettingsUiState(
     val hideScreenTimePage: Boolean = DefaultSettings.HIDE_SCREEN_TIME_PAGE,
     val allowAnalytics: Boolean = DefaultSettings.ALLOW_ANALYTICS,
     val isDefaultLauncher: Boolean = false,
-    val isAccessibilityServiceEnabled: Boolean = false
+    val isAccessibilityServiceEnabled: Boolean = false,
+    val showHiddenAppsInSearch: Boolean = DefaultSettings.SHOW_HIDDEN_APPS_IN_SEARCH
 )
 
 @HiltViewModel
@@ -84,6 +91,7 @@ class MainSettingsPageViewModel @Inject constructor(
         launcherBehaviorRepository.allowAnalyitics,
         _isDefaultLauncher,
         systemActionsRepository.isAccessibilityServiceEnabled,
+        searchSettingsRepository.showHiddenAppsInSearch,
         searchSettingsRepository.swipeUpToSearch
     ) { args: Array<Any?> ->
         MainSettingsUiState(
@@ -120,7 +128,8 @@ class MainSettingsPageViewModel @Inject constructor(
             allowAnalytics = args[18] as Boolean,
             isDefaultLauncher = args[19] as Boolean,
             isAccessibilityServiceEnabled = args[20] as Boolean,
-            swipeUpToSearch = args[21] as Boolean
+            showHiddenAppsInSearch = args[21] as Boolean,
+            swipeUpToSearch = args[22] as Boolean
         )
     }.stateIn(
         scope = viewModelScope,
@@ -132,7 +141,7 @@ class MainSettingsPageViewModel @Inject constructor(
         _isDefaultLauncher.value = getIsDefaultLauncherUseCase()
     }
 
-    fun getPromptDefaultLauncherIntent(): android.content.Intent {
+    fun getPromptDefaultLauncherIntent(): Intent {
         return setDefaultLauncherUseCase()
     }
 
@@ -287,4 +296,10 @@ class MainSettingsPageViewModel @Inject constructor(
     }
 
     val installedApps = appsRepository.mainUserApps
+
+    fun setShowHiddenAppsInSearch(value: Boolean) {
+        viewModelScope.launch {
+            searchSettingsRepository.setShowHiddenAppsInSearch(value)
+        }
+    }
 }

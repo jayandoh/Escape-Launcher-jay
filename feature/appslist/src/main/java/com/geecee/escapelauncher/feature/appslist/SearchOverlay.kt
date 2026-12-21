@@ -143,17 +143,20 @@ fun SearchOverlay(
         // Every new swipe starts from a clean slate, even if it caught the search on its way out
         LaunchedEffect(keyboardDrag.generation) { fadedOutByDrag = false }
         LaunchedEffect(dragging) { if (dragging) dragSession = true }
-        LaunchedEffect(dragSession, dragging, imeBottom, openFailed) {
+        val fullHeight = keyboardDrag.shownHeight.takeIf { it > 0 } ?: fullImeHeight
+        LaunchedEffect(dragSession, dragging, imeBottom, openFailed, keyboardDrag.restedOpen) {
             if (openFailed) dragSession = false
             if (!dragSession || dragging) return@LaunchedEffect
-            if (imeBottom == 0) {
-                if (!currentShowingResults) {
-                    fadedOutByDrag = true
-                    currentOnDismiss()
+            when (dragEnd(restedOpen = keyboardDrag.restedOpen, imeBottom = imeBottom, fullHeight = fullHeight)) {
+                DragEnd.Close -> {
+                    if (!currentShowingResults) {
+                        fadedOutByDrag = true
+                        currentOnDismiss()
+                    }
+                    dragSession = false
                 }
-                dragSession = false
-            } else if (imeBottom >= fullImeHeight) {
-                dragSession = false
+                DragEnd.StayOpen -> dragSession = false
+                DragEnd.Wait -> Unit
             }
         }
 
@@ -169,7 +172,14 @@ fun SearchOverlay(
 
         // Safety net: however it got there, an open search with nothing listed and the keyboard down
         // and at rest closes. The checks above close it sooner on the usual paths.
-        val atRestWithNothing = imeWasVisible && !showingResults && imeBottom == 0 && !imeHeadingVisible && !dragging
+        val atRestWithNothing = closesAtRest(
+            imeWasVisible = imeWasVisible,
+            showingResults = showingResults,
+            imeBottom = imeBottom,
+            imeHeadingVisible = imeHeadingVisible,
+            keyboardMoving = dragging,
+            dragSession = dragSession
+        )
         LaunchedEffect(atRestWithNothing) {
             if (atRestWithNothing) {
                 fadedOutByDrag = true
@@ -191,16 +201,15 @@ fun SearchOverlay(
                 .fillMaxSize()
                 // With nothing listed, the search fades with the keyboard while it's dragged
                 .graphicsLayer {
-                    // Results stay fully visible while the keyboard moves under them
-                    val shownHeight = keyboardDrag.shownHeight.takeIf { it > 0 } ?: fullImeHeight
-                    alpha = when {
-                        fadedOutByDrag -> 0f
-                        showingResults -> 1f
-                        keyboardDrag.active && !keyboardDrag.failed ->
-                            if (shownHeight > 0) (ime.getBottom(this).toFloat() / shownHeight).coerceIn(0f, 1f) else 0f
-                        dragSession && shownHeight > 0 -> (ime.getBottom(this).toFloat() / shownHeight).coerceIn(0f, 1f)
-                        else -> 1f
-                    }
+                    alpha = searchAlpha(
+                        fadedOut = fadedOutByDrag,
+                        showingResults = showingResults,
+                        keyboardMoving = keyboardDrag.active && !keyboardDrag.failed,
+                        dragSession = dragSession,
+                        restedOpen = keyboardDrag.restedOpen,
+                        imeBottom = ime.getBottom(this),
+                        fullHeight = fullHeight
+                    )
                 }
                 // Opaque, so the page underneath doesn't show through the results.
                 // With the wallpaper shown, let a little of it through like the rest of the launcher.
@@ -282,3 +291,54 @@ fun SearchOverlay(
         }
     }
 }
+
+/** What an open search does once a drag lets go of the keyboard */
+internal enum class DragEnd { Close, StayOpen, Wait }
+
+/**
+ * Where the keyboard came to rest ([restedOpen]) decides, since its reported height can lag a frame behind.
+ * When it settled up, the search waits for the height to catch up before it treats the drag as over.
+ * Only when the resting place isn't known does the height decide.
+ */
+internal fun dragEnd(restedOpen: Boolean?, imeBottom: Int, fullHeight: Int): DragEnd = when (restedOpen) {
+    false -> DragEnd.Close
+    true -> if (imeBottom >= fullHeight) DragEnd.StayOpen else DragEnd.Wait
+    null -> when {
+        imeBottom == 0 -> DragEnd.Close
+        imeBottom >= fullHeight -> DragEnd.StayOpen
+        else -> DragEnd.Wait
+    }
+}
+
+/** With nothing listed, the search fades with the keyboard while it's dragged. Results stay fully visible. */
+internal fun searchAlpha(
+    fadedOut: Boolean,
+    showingResults: Boolean,
+    keyboardMoving: Boolean,
+    dragSession: Boolean,
+    restedOpen: Boolean?,
+    imeBottom: Int,
+    fullHeight: Int
+): Float = when {
+    fadedOut -> 0f
+    showingResults -> 1f
+    keyboardMoving -> if (fullHeight > 0) (imeBottom.toFloat() / fullHeight).coerceIn(0f, 1f) else 0f
+    // Once the keyboard has come to rest, where it rested decides, not a height that may still be catching up
+    dragSession && restedOpen != null -> if (restedOpen) 1f else 0f
+    dragSession && fullHeight > 0 -> (imeBottom.toFloat() / fullHeight).coerceIn(0f, 1f)
+    else -> 1f
+}
+
+/**
+ * Safety net: however it got there, an open search with nothing listed and the keyboard down and at rest
+ * closes. Not while a drag is still ending, when the keyboard's height may not have caught up yet.
+ */
+internal fun closesAtRest(
+    imeWasVisible: Boolean,
+    showingResults: Boolean,
+    imeBottom: Int,
+    imeHeadingVisible: Boolean,
+    keyboardMoving: Boolean,
+    dragSession: Boolean
+): Boolean = imeWasVisible && !showingResults && imeBottom == 0 && !imeHeadingVisible && !keyboardMoving &&
+    !dragSession

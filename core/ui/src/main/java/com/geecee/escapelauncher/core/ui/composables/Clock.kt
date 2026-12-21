@@ -31,7 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.geecee.escapelauncher.core.theme.EscapeThemePreview
-import com.geecee.escapelauncher.core.ui.utils.escapeShadow
+import com.geecee.escapelauncher.core.ui.utils.wallpaperItemShadow
 
 private const val SMALL_TIME_FORMAT = "%02d:%02d"
 
@@ -42,6 +42,7 @@ private object ClockDefaults {
 
 @Composable
 fun Clock(
+    modifier: Modifier = Modifier,
     hour: Int,
     minute: Int,
     bigClock: Boolean,
@@ -52,11 +53,12 @@ fun Clock(
 ) {
     if (bigClock) {
         BigClock(
+            modifier = modifier,
             hour = hour,
             minute = minute,
             color = color,
             baseStyle = MaterialTheme.typography.headlineLarge.copy(
-                shadow = escapeShadow(
+                shadow = wallpaperItemShadow(
                     MaterialTheme.colorScheme.scrim,
                     shadow
                 )
@@ -67,7 +69,7 @@ fun Clock(
     } else {
         Text(
             text = SMALL_TIME_FORMAT.format(hour, minute),
-            modifier = Modifier
+            modifier = modifier
                 .clickable { onClockClick() }
                 .offset(
                     x = ClockDefaults.SmallClockOffsetX,
@@ -76,7 +78,7 @@ fun Clock(
             color = color,
             fontWeight = FontWeight.W600,
             style = MaterialTheme.typography.titleLarge.copy(
-                shadow = escapeShadow(
+                shadow = wallpaperItemShadow(
                     MaterialTheme.colorScheme.scrim,
                     shadow
                 )
@@ -131,7 +133,7 @@ private fun computeDigitMetrics(typeface: Typeface, fontSizePx: Float): DigitMet
 }
 
 @Composable
-@Suppress("SameParameterValue")
+@Suppress("SameParameterValue") // It's only used once so Android Studio complains that fontWeight parameter exists because its always W600. I want to keep it in case I use it later.
 private fun rememberDigitTypeface(fontFamily: FontFamily?, fontWeight: FontWeight): Typeface {
     val resolver = LocalFontFamilyResolver.current
     val typefaceState = remember(fontFamily, fontWeight, resolver) {
@@ -142,6 +144,7 @@ private fun rememberDigitTypeface(fontFamily: FontFamily?, fontWeight: FontWeigh
 
 @Composable
 private fun BigClock(
+    modifier: Modifier = Modifier,
     hour: Int,
     minute: Int,
     color: Color,
@@ -170,17 +173,34 @@ private fun BigClock(
 
     Column(
         horizontalAlignment = homeAlignment,
-        modifier = Modifier.clickable { onClockClick() }
+        modifier = modifier.clickable { onClockClick() }
     ) {
-        TightDigitRow(hourDigits, typeface, fontSizePx, metrics, leadTrim, color, shadow)
+        TightDigitRow(
+            digits = hourDigits,
+            typeface = typeface,
+            fontSizePx = fontSizePx,
+            metrics = metrics,
+            leadTrim = leadTrim,
+            color = color,
+            shadow = shadow
+        )
         Spacer(Modifier.height(7.dp))
-        TightDigitRow(minuteDigits, typeface, fontSizePx, metrics, leadTrim, color, shadow)
+        TightDigitRow(
+            digits = minuteDigits,
+            typeface = typeface,
+            fontSizePx = fontSizePx,
+            metrics = metrics,
+            leadTrim = leadTrim,
+            color = color,
+            shadow = shadow
+        )
         Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
 private fun TightDigitRow(
+    modifier: Modifier = Modifier,
     digits: List<Int>,
     typeface: Typeface,
     fontSizePx: Float,
@@ -215,7 +235,7 @@ private fun TightDigitRow(
         }
     }
 
-    Canvas(modifier = Modifier.size(widthDp, heightDp)) {
+    Canvas(modifier = modifier.size(widthDp, heightDp)) {
         drawIntoCanvas { canvas ->
             digits.forEachIndexed { index, digit ->
                 // Shift each digit by index * spacingPx to accumulate space only between slots

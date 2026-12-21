@@ -4,9 +4,9 @@ import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -18,6 +18,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.geecee.escapelauncher.core.theme.colours.AppColourScheme
 import com.geecee.escapelauncher.core.theme.colours.darkSchemeEscapeTheme
 import com.geecee.escapelauncher.core.theme.colours.resolveColorScheme
+import com.geecee.escapelauncher.core.theme.type.GoogleSansFlexRounded
 import com.geecee.escapelauncher.core.theme.type.escapeType
 import com.geecee.escapelauncher.core.theme.type.getFontFamily
 
@@ -32,15 +33,18 @@ fun EscapeTheme(
     val colorScheme by themeViewModel.theme.collectAsState(AppColourScheme.ESCAPE_THEME)
     val blackBackground by themeViewModel.blackBackground.collectAsState(initial = false)
     val nightMode by themeViewModel.nightMode.collectAsState(initial = 0)
-    val font by themeViewModel.font.collectAsState("Outfit") // Must match DefaultSettings.FONT
+    val font by themeViewModel.font.collectAsState("Google Sans Flex") // Must match DefaultSettings.FONT
 
-    val fontFamily = if(font != "System") {
+    val fontFamily = if(font != "System" && font != "Google Sans Flex") {
         remember(fontName, font) {
             getFontFamily(
                 context = context,
                 fontName = fontName ?: font
             )
         }
+    }
+    else if (font == "Google Sans Flex") {
+        GoogleSansFlexRounded
     }
     else {
         FontFamily.Default
@@ -92,7 +96,7 @@ fun EscapeTheme(
 fun EscapeThemePreview(content: @Composable (() -> Unit)) {
     MaterialTheme(
         colorScheme = darkSchemeEscapeTheme,
-        typography = escapeType(FontFamily.Default),
+        typography = escapeType(GoogleSansFlexRounded),
         content = content
     )
 }

@@ -1,7 +1,6 @@
 package com.geecee.escapelauncher.core.ui.composables
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import com.geecee.escapelauncher.core.ui.utils.bouncyClickable
  */
 @Composable
 fun EscapeHeader(
+    modifier: Modifier = Modifier,
     goBack: () -> Unit,
     title: String,
     hideBack: Boolean = false,
@@ -42,8 +42,8 @@ fun EscapeHeader(
     padding: Boolean = true
 ) {
     Row(
-        modifier = Modifier
-            .combinedClickable(onClick = { goBack() })
+        modifier = modifier
+            .clickable(onClick = { goBack() })
             .padding(
                 0.dp, if (padding) {
                     120.dp
@@ -55,7 +55,7 @@ fun EscapeHeader(
     ) {
         if (!hideBack) {
             Icon(
-                Icons.AutoMirrored.Default.ArrowBack,
+                Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Go Back",
                 tint = color,
                 modifier = Modifier
@@ -78,9 +78,12 @@ fun EscapeHeader(
  * @param title The text shown on the subhead
  */
 @Composable
-fun EscapeSubhead(title: String) {
+fun EscapeSubhead(
+    modifier: Modifier = Modifier,
+    title: String
+) {
     Row(
-        modifier = Modifier.padding(0.dp, 30.dp, 0.dp, 2.dp).fillMaxWidth(),
+        modifier = modifier.padding(0.dp, 30.dp, 0.dp, 2.dp).fillMaxWidth(),
         horizontalArrangement = Arrangement.Start
     ) {
         Card(
@@ -94,7 +97,7 @@ fun EscapeSubhead(title: String) {
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }

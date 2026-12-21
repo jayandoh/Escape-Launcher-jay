@@ -24,34 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.geecee.escapelauncher.core.ui.composables.AppUsage
-import com.geecee.escapelauncher.core.ui.composables.AppUsages
-import com.geecee.escapelauncher.core.ui.composables.ScreenTime
-import com.geecee.escapelauncher.core.ui.composables.ScreenTimeInfoBox
-import com.geecee.escapelauncher.core.ui.composables.SettingsSpacer
-import com.geecee.escapelauncher.core.ui.R
+import com.geecee.escapelauncher.core.common.formatScreenTime
 import com.geecee.escapelauncher.core.theme.colours.escapeGreen
 import com.geecee.escapelauncher.core.theme.colours.escapeRed
-import com.geecee.escapelauncher.core.common.formatScreenTime
-
-//todo: Probably move this function to a useCase or something idk
-/**
- * This function works out if the screen time is over the recommended and if it is finds out how many per cent over it is
- */
-fun calculateOveragePercentage(screenTime: Long): Int {
-    val recommendedTime: Double = 0.5 * 60 * 60 * 1000 // 1 hour in milliseconds
-
-    // If screen time is less than or equal to the recommended time, return 0%
-    if (screenTime <= recommendedTime) {
-        return 0
-    }
-
-    // Calculate the overage percentage
-    val overage = screenTime - recommendedTime
-    val percentage = (overage.toFloat() / recommendedTime) * 100
-
-    return percentage.toInt()
-}
+import com.geecee.escapelauncher.core.ui.R
+import com.geecee.escapelauncher.core.ui.composables.screentime.AppUsage
+import com.geecee.escapelauncher.core.ui.composables.screentime.AppUsages
+import com.geecee.escapelauncher.core.ui.composables.screentime.ScreenTime
+import com.geecee.escapelauncher.core.ui.composables.screentime.ScreenTimeInfoBox
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSpacer
 
 /**
  * Parent UI for ScreenTimeDashboard
@@ -74,9 +55,8 @@ fun ScreenTimeDashboard(
         Spacer(Modifier.height(120.dp))
 
         ScreenTime(
-            formatScreenTime(todayUsage),
-            todayUsage > yesterdayUsage,
-            Modifier
+            time = formatScreenTime(todayUsage),
+            increased = todayUsage > yesterdayUsage
         )
 
         Spacer(Modifier.height(15.dp))
@@ -100,7 +80,7 @@ fun ScreenTimeDashboard(
                     .aspectRatio(1f)
             )
 
-            val percentHigherThanRec = calculateOveragePercentage(todayUsage)
+            val percentHigherThanRec = screenTimeViewModel.calculateOveragePercentageUseCase(todayUsage)
             ScreenTimeInfoBox(
                 text = stringResource(R.string.higher_we_rec),
                 percent = percentHigherThanRec,
@@ -117,12 +97,11 @@ fun ScreenTimeDashboard(
             if (appUsageUiList.isNotEmpty()) {
                 appUsageUiList.forEach { appUsageUi ->
                     AppUsage(
-                        appUsageUi.appName,
-                        appUsageUi.usageIncreased,
-                        if (appUsageUi.totalTime > 60000) formatScreenTime(
+                        appName = appUsageUi.appName,
+                        increased = appUsageUi.usageIncreased,
+                        time = if (appUsageUi.totalTime > 60000) formatScreenTime(
                             appUsageUi.totalTime
-                        ) else "<1m",
-                        Modifier
+                        ) else "<1m"
                     )
                 }
             } else {

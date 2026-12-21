@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,9 +24,13 @@ import androidx.compose.ui.unit.dp
  * Block with tips for first time users
  */
 @Composable
-fun FirstTimeHelp(swipeForAllAppsText: String, holdForSettingsText: String) {
+fun FirstTimeHelp(
+    modifier: Modifier = Modifier,
+    swipeForAllAppsText: String,
+    holdForSettingsText: String
+) {
     Box(
-        Modifier.clip(
+        modifier = modifier.clip(
             MaterialTheme.shapes.extraLarge
         )
     ) {
@@ -59,7 +63,7 @@ fun FirstTimeHelp(swipeForAllAppsText: String, holdForSettingsText: String) {
                     .align(Alignment.CenterHorizontally)
             ) {
                 Icon(
-                    Icons.Default.Settings,
+                    Icons.Rounded.Settings,
                     "",
                     Modifier.align(Alignment.CenterVertically),
                     tint = MaterialTheme.colorScheme.onSurface

@@ -3,7 +3,7 @@ package com.geecee.escapelauncher.privatespace
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +29,7 @@ import com.geecee.escapelauncher.core.ui.composables.ManagedProfileScreen
 @Composable
 fun PrivateSpace(
     modifier: Modifier = Modifier,
+    onWallpaper: Boolean = false,
     viewModel: PrivateSpaceViewModel = hiltViewModel(),
     onAppClick: (InstalledApp) -> Unit,
     onAppLongClick: (InstalledApp) -> Unit
@@ -45,12 +46,12 @@ fun PrivateSpace(
         onAppClick = onAppClick,
         onAppLongClick = onAppLongClick,
         canToggleProfile = viewModel.canToggleProfile,
-        toggleIcon = Icons.Default.Lock,
+        toggleIcon = Icons.Rounded.Lock,
         toggleContentDescription = stringResource(R.string.lock_private_space),
         onToggleClick = {
             viewModel.togglePrivateSpaceProfile(onLauncherNotDefault = {})
         },
-        lockedIcon = Icons.Default.Lock,
+        lockedIcon = Icons.Rounded.Lock,
         lockedText = stringResource(R.string.private_space),
         lockedSubhead = stringResource(R.string.private_space_is_locked),
         lockedButtonText = stringResource(R.string.unlock),
@@ -60,6 +61,7 @@ fun PrivateSpace(
                     //todo: do something here
                 })
             }
-        }
+        },
+        onWallpaper = onWallpaper
     )
 }

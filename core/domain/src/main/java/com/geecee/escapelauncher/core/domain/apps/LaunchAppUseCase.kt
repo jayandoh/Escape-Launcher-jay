@@ -1,56 +1,41 @@
 package com.geecee.escapelauncher.core.domain.apps
 
-import android.app.ActivityOptions
-import android.content.Context
-import android.content.Intent
-import android.content.pm.LauncherApps
-import android.graphics.Rect
-import android.util.Log
 import com.geecee.escapelauncher.core.analytics.AnalyticsProxy
+import com.geecee.escapelauncher.core.domain.repository.android.SystemActionsRepository
 import com.geecee.escapelauncher.core.model.InstalledApp
-import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 
+/**
+ * Launches an [InstalledApp] and reports the outcome.
+ *
+ * The platform-specific launch is delegated to [SystemActionsRepository], which handles
+ * both the cross-profile `LauncherApps` path and the same-profile fallback.
+ *
+ * @property systemActionsRepository performs the platform-specific launch.
+ * @property analyticsProxy records launch failures for diagnostics.
+ */
 class LaunchAppUseCase @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val systemActionsRepository: SystemActionsRepository,
     private val analyticsProxy: AnalyticsProxy
 ) {
+    /**
+     * Launches [app].
+     *
+     * Failures are reported to analytics and never propagated to the caller.
+     *
+     * @param app the app to launch.
+     * @param onAppOpened invoked with [InstalledApp.packageName] only if the launch succeeds.
+     * @return `true` if the app was launched, `false` otherwise.
+     */
     operator fun invoke(
         app: InstalledApp,
         onAppOpened: ((String) -> Unit)? = null
     ): Boolean {
-        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val options = ActivityOptions.makeBasic()
-
         return try {
-            launcherApps.startMainActivity(
-                app.componentName,
-                app.user,
-                Rect(),
-                options.toBundle()
-            )
+            systemActionsRepository.launchApp(app)
             onAppOpened?.invoke(app.packageName)
             true
-        } catch (e: SecurityException) {
-            Log.e("LaunchAppUseCase", "SecurityException opening app: ${e.message}")
-            try {
-                val intent = context.packageManager.getLaunchIntentForPackage(app.packageName)
-                intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (intent != null) {
-                    context.startActivity(intent)
-                    onAppOpened?.invoke(app.packageName)
-                    true
-                } else {
-                    false
-                }
-            } catch (fallbackException: Exception) {
-                Log.e("LaunchAppUseCase", "Failed to launch app even with fallback", fallbackException)
-                analyticsProxy.logCustomKey("app_launch_error", app.packageName)
-                analyticsProxy.recordException(fallbackException)
-                false
-            }
         } catch (e: Exception) {
-            Log.e("LaunchAppUseCase", "Error opening app", e)
             analyticsProxy.logCustomKey("app_launch_error", app.packageName)
             analyticsProxy.recordException(e)
             false

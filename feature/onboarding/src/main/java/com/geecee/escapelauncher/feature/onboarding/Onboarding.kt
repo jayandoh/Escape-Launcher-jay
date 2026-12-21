@@ -22,21 +22,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.geecee.escapelauncher.core.common.DefaultSettings
 import com.geecee.escapelauncher.core.domain.onboarding.OnboardingScreen
 import com.geecee.escapelauncher.core.ui.utils.doHapticFeedBack
 import com.geecee.escapelauncher.feature.onboarding.accessibility.AccessibilityPage
 import com.geecee.escapelauncher.feature.onboarding.analytics.AnalyticsPage
 import com.geecee.escapelauncher.feature.onboarding.favorites.FavoritesPage
-import com.geecee.escapelauncher.core.common.DefaultSettings
 import com.geecee.escapelauncher.feature.onboarding.finished.FinishedPage
 import com.geecee.escapelauncher.feature.onboarding.launcher.DefaultLauncherPage
+import com.geecee.escapelauncher.feature.onboarding.location.LocationPage
+import com.geecee.escapelauncher.feature.onboarding.notifications.NotificationsPage
 import com.geecee.escapelauncher.feature.onboarding.statistics.StatisticsPage
 import com.geecee.escapelauncher.feature.onboarding.welcome.WelcomePage
 import kotlinx.coroutines.launch
 
 @Composable
 fun Onboarding(
-    onFinished: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
@@ -71,7 +72,6 @@ fun Onboarding(
             }
         } else {
             viewModel.completeOnboarding()
-            onFinished()
         }
     }
 
@@ -144,6 +144,8 @@ fun Onboarding(
                 OnboardingScreen.STATISTICS -> StatisticsPage()
                 OnboardingScreen.FAVORITES -> FavoritesPage()
                 OnboardingScreen.DEFAULT_LAUNCHER -> DefaultLauncherPage()
+                OnboardingScreen.LOCATION -> LocationPage()
+                OnboardingScreen.NOTIFICATIONS -> NotificationsPage()
                 OnboardingScreen.ANALYTICS -> AnalyticsPage()
                 OnboardingScreen.ACCESSIBILITY -> AccessibilityPage()
                 OnboardingScreen.FINISHED -> FinishedPage(

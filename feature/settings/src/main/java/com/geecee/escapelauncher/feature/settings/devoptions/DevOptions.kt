@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.geecee.escapelauncher.core.common.DefaultSettings
 import com.geecee.escapelauncher.core.ui.composables.EscapeHeader
-import com.geecee.escapelauncher.core.ui.composables.SettingsButton
-import com.geecee.escapelauncher.core.ui.composables.SettingsSwitch
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsButton
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSwitch
 import kotlin.system.exitProcess
 
 /**
@@ -48,12 +48,12 @@ fun DevOptions(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            item(key = "header") { EscapeHeader(goBack, "Developer Options") }
+            item(key = "header") { EscapeHeader(goBack = goBack, title = "Developer Options") }
 
             item(key = "first_time") {
                 SettingsSwitch(
-                    "First time",
-                    firstTimeHelp && firstTime,
+                    label = "First time",
+                    checked = firstTimeHelp && firstTime,
                     onCheckedChange = {
                         viewModel.setFirstTimeHelp(it)
                         viewModel.setFirstTime(it)

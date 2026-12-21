@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -25,10 +24,10 @@ import com.geecee.escapelauncher.core.ui.composables.LockedAppFolderUI
  */
 @Composable
 fun SecureFolderButton(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onWallpaper: Boolean = false,
+    onUnlockPress: () -> Unit
 ) {
-    val context = LocalContext.current
-
     LockedAppFolderUI(
         text = stringResource(R.string.launch_secure_folder),
         iconContentDescription = stringResource(R.string.launch_secure_folder),
@@ -41,8 +40,9 @@ fun SecureFolderButton(
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
             ),
+        onWallpaper = onWallpaper
     ) {
-        launchSecureFolder(context = context)
+        onUnlockPress()
     }
 }
 
@@ -50,6 +50,6 @@ fun SecureFolderButton(
 @Composable
 fun SecureFolderButtonPreview() {
     EscapeThemePreview {
-        SecureFolderButton()
+        SecureFolderButton {}
     }
 }
