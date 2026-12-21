@@ -48,7 +48,8 @@ data class MainSettingsUiState(
     val allowAnalytics: Boolean = DefaultSettings.ALLOW_ANALYTICS,
     val isDefaultLauncher: Boolean = false,
     val isAccessibilityServiceEnabled: Boolean = false,
-    val showHiddenAppsInSearch: Boolean = DefaultSettings.SHOW_HIDDEN_APPS_IN_SEARCH
+    val showHiddenAppsInSearch: Boolean = DefaultSettings.SHOW_HIDDEN_APPS_IN_SEARCH,
+    val showAppIcons: Boolean = DefaultSettings.SHOW_APP_ICONS
 )
 
 @HiltViewModel
@@ -92,7 +93,8 @@ class MainSettingsPageViewModel @Inject constructor(
         _isDefaultLauncher,
         systemActionsRepository.isAccessibilityServiceEnabled,
         searchSettingsRepository.showHiddenAppsInSearch,
-        searchSettingsRepository.swipeUpToSearch
+        searchSettingsRepository.swipeUpToSearch,
+        appearanceRepository.showAppIcons
     ) { args: Array<Any?> ->
         MainSettingsUiState(
             hapticFeedBackEnabled = args[0] as Boolean,
@@ -129,7 +131,8 @@ class MainSettingsPageViewModel @Inject constructor(
             isDefaultLauncher = args[19] as Boolean,
             isAccessibilityServiceEnabled = args[20] as Boolean,
             showHiddenAppsInSearch = args[21] as Boolean,
-            swipeUpToSearch = args[22] as Boolean
+            swipeUpToSearch = args[22] as Boolean,
+            showAppIcons = args[23] as Boolean
         )
     }.stateIn(
         scope = viewModelScope,
@@ -182,6 +185,12 @@ class MainSettingsPageViewModel @Inject constructor(
     fun setShowStatusBar(value: Boolean) {
         viewModelScope.launch {
             appearanceRepository.setShowStatusBar(value)
+        }
+    }
+
+    fun setShowAppIcons(value: Boolean) {
+        viewModelScope.launch {
+            appearanceRepository.setShowAppIcons(value)
         }
     }
 

@@ -17,6 +17,8 @@ interface AppearanceRepository {
     suspend fun setShowStatusBar(enabled: Boolean)
     val showWallpaper: Flow<Boolean>
     suspend fun setShowWallpaper(enabled: Boolean)
+    val showAppIcons: Flow<Boolean>
+    suspend fun setShowAppIcons(enabled: Boolean)
     val blackBackground: Flow<Boolean>
     suspend fun setBlackBackground(enabled: Boolean)
     suspend fun setBackgroundMode(showWallpaper: Boolean, blackBackground: Boolean)

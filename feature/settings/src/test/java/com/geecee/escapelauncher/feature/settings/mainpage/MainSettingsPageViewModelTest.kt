@@ -1,6 +1,8 @@
 package com.geecee.escapelauncher.feature.settings.mainpage
 
+import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.SearchSettingsRepository
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +34,7 @@ class MainSettingsPageViewModelTest {
         override suspend fun setSwipeUpAreaHeightDp(heightDp: Float?) { swipeUpAreaHeightDp.value = heightDp }
     }
 
+    private val appearanceRepository: AppearanceRepository = mockk(relaxed = true)
     private val searchSettings = FakeSearchSettingsRepository()
     private lateinit var viewModel: MainSettingsPageViewModel
 
@@ -40,7 +43,7 @@ class MainSettingsPageViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         viewModel = MainSettingsPageViewModel(
             appsRepository = mockk(relaxed = true),
-            appearanceRepository = mockk(relaxed = true),
+            appearanceRepository = appearanceRepository,
             clockRepository = mockk(relaxed = true),
             launcherBehaviorRepository = mockk(relaxed = true),
             searchSettingsRepository = searchSettings,
@@ -76,5 +79,12 @@ class MainSettingsPageViewModelTest {
         assertEquals(true, searchSettings.showSearchBox.value)
         assertEquals(true, searchSettings.searchAutoOpen.value)
         assertEquals(true, searchSettings.automaticallyOpenAppsInSearch.value)
+    }
+
+    @Test
+    fun `turning app icons on saves it`() {
+        viewModel.setShowAppIcons(true)
+
+        coVerify { appearanceRepository.setShowAppIcons(true) }
     }
 }
