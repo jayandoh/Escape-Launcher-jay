@@ -38,9 +38,13 @@ class GlobalViewModelTest {
     )
 
     @Test
-    fun `app icons setting is read before anything shows it`() {
+    fun `app icon settings are read before anything shows them`() {
         every { appearanceRepository.showAppIcons } returns flowOf(true)
+        every { appearanceRepository.tintAppIcons } returns flowOf(true)
 
-        assertEquals(true, createViewModel().showAppIcons.value) // Nothing collects it
+        val viewModel = createViewModel() // Nothing collects them
+
+        assertEquals(true, viewModel.showAppIcons.value)
+        assertEquals(true, viewModel.tintAppIcons.value)
     }
 }

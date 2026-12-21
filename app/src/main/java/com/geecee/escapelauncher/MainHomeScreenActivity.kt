@@ -41,6 +41,7 @@ import com.geecee.escapelauncher.core.theme.EscapeTheme
 import com.geecee.escapelauncher.core.theme.motion.enterTransition
 import com.geecee.escapelauncher.core.theme.motion.exitTransition
 import com.geecee.escapelauncher.core.ui.composables.LocalAppIconCache
+import com.geecee.escapelauncher.core.ui.composables.LocalTintAppIcons
 import com.geecee.escapelauncher.feature.newwidgets.WidgetHostManager
 import com.geecee.escapelauncher.feature.newwidgets.options.WidgetOptions
 import com.geecee.escapelauncher.feature.onboarding.Onboarding
@@ -134,10 +135,12 @@ class MainHomeScreenActivity : ComponentActivity() {
             val destination = startDestination
             if (destination != null) {
                 val showAppIcons by globalViewModel.showAppIcons.collectAsState()
+                val tintAppIcons by globalViewModel.tintAppIcons.collectAsState()
 
                 EscapeTheme {
                     CompositionLocalProvider(
-                        LocalAppIconCache provides if (showAppIcons) appIconLoader.cache else null
+                        LocalAppIconCache provides if (showAppIcons) appIconLoader.cache else null,
+                        LocalTintAppIcons provides tintAppIcons
                     ) {
                         SetupNavDisplay(destination)
                     }

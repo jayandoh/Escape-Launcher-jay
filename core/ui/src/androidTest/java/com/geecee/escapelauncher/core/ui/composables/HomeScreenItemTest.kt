@@ -2,6 +2,9 @@ package com.geecee.escapelauncher.core.ui.composables
 
 import android.content.ComponentName
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 
 private val EXPECTED_TEXT_SIZE = 24.sp
 
@@ -54,6 +58,9 @@ class HomeScreenItemTest {
     private var alignment by mutableStateOf<Alignment.Horizontal>(Alignment.Start)
     private var fontScale by mutableStateOf(1f)
     private var cache by mutableStateOf<AppIconCache?>(null)
+    private var tinted by mutableStateOf(false)
+    private var colorScheme by mutableStateOf(darkColorScheme())
+    private var onWallpaper by mutableStateOf(false)
 
     private fun createCache() = AppIconCache { _, _ -> ImageBitmap(1, 1) }
 
@@ -62,17 +69,21 @@ class HomeScreenItemTest {
             EscapeThemePreview {
                 CompositionLocalProvider(
                     LocalAppIconCache provides cache,
+                    LocalTintAppIcons provides tinted,
                     LocalDensity provides Density(LocalDensity.current.density, fontScale)
                 ) {
-                    Column {
-                        HomeScreenItem(
-                            modifier = Modifier.testTag("row"),
-                            appName = calendar.displayName,
-                            onAppClick = {},
-                            onAppLongClick = {},
-                            alignment = alignment,
-                            app = calendar
-                        )
+                    MaterialTheme(colorScheme = colorScheme, typography = MaterialTheme.typography) {
+                        Column {
+                            HomeScreenItem(
+                                modifier = Modifier.testTag("row"),
+                                appName = calendar.displayName,
+                                onAppClick = {},
+                                onAppLongClick = {},
+                                alignment = alignment,
+                                color = if (onWallpaper) colorScheme.primaryFixed else colorScheme.primary,
+                                app = calendar
+                            )
+                        }
                     }
                 }
             }
@@ -178,9 +189,8 @@ class HomeScreenItemTest {
 
     @Test
     fun iconStays_whenItsAppIsUninstalled() {
-        val red = ImageBitmap(1, 1).also { Canvas(it).drawRect(0f, 0f, 1f, 1f, Paint().apply { color = Color.Red }) }
         val loads = AtomicInteger()
-        val uninstalledCache = AppIconCache { _, _ -> if (loads.incrementAndGet() == 1) red else null }
+        val uninstalledCache = AppIconCache { _, _ -> if (loads.incrementAndGet() == 1) plainIcon(Color.Red) else null }
         cache = uninstalledCache
         setRow()
         composeTestRule.waitUntil { iconCentre() == Color.Red }
@@ -191,6 +201,78 @@ class HomeScreenItemTest {
 
         assertEquals(Color.Red, iconCentre())
     }
+
+    @Test
+    fun iconKeepsItsColour_whenTintIsOff() {
+        cache = AppIconCache { _, _ -> plainIcon(Color.Red) }
+        setRow()
+
+        composeTestRule.waitUntil { iconCentre() == Color.Red }
+    }
+
+    @Test
+    fun tintedIcon_goesFromTheDarkerToTheLighterThemeColour() {
+        tinted = true
+        val dark = darkColorScheme(primary = Color.Yellow, onPrimary = Color.Blue)
+        val light = lightColorScheme(primary = Color.Blue, onPrimary = Color.Yellow)
+        setRow()
+
+        listOf(dark, light).forEach { scheme ->
+            colorScheme = scheme
+            cache = AppIconCache { _, _ -> plainIcon(Color.White) }
+            composeTestRule.waitUntil { iconCentre().isCloseTo(Color.Yellow) }
+            cache = AppIconCache { _, _ -> plainIcon(Color.Black) }
+            composeTestRule.waitUntil { iconCentre().isCloseTo(Color.Blue) }
+        }
+    }
+
+    @Test
+    fun tintedIcon_matchesTheNamesOnAWallpaper() {
+        tinted = true
+        onWallpaper = true
+        colorScheme = lightColorScheme(
+            primary = Color.Red,
+            onPrimary = Color.White,
+            primaryFixed = Color.Yellow,
+            onPrimaryFixed = Color.Blue
+        )
+        setRow()
+
+        cache = AppIconCache { _, _ -> plainIcon(Color.White) }
+        composeTestRule.waitUntil { iconCentre().isCloseTo(Color.Yellow) }
+        cache = AppIconCache { _, _ -> plainIcon(Color.Black) }
+        composeTestRule.waitUntil { iconCentre().isCloseTo(Color.Blue) }
+    }
+
+    @Test
+    fun tintedIcon_hasNoneOfItsOwnColour() {
+        tinted = true
+        colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black)
+        cache = AppIconCache { _, _ -> plainIcon(Color.Red) }
+        setRow()
+
+        composeTestRule.waitUntil { iconCentre().let { it.red > 0.1f && it.isCloseTo(Color(it.red, it.red, it.red)) } }
+    }
+
+    @Test
+    fun tintedIcon_staysTransparentWhereItWas() {
+        tinted = true
+        colorScheme = darkColorScheme(primary = Color.Yellow, onPrimary = Color.Blue)
+        cache = AppIconCache { _, _ -> plainIcon(Color.Transparent) }
+        setRow()
+        val background = iconCentre()
+        composeTestRule.waitUntil { cache?.cached(calendar, iconSizePx()) != null }
+        composeTestRule.waitForIdle()
+
+        assertEquals(background, iconCentre())
+    }
+
+    private fun plainIcon(color: Color) = ImageBitmap(1, 1).also {
+        Canvas(it).drawRect(0f, 0f, 1f, 1f, Paint().apply { this.color = color })
+    }
+
+    private fun Color.isCloseTo(other: Color) =
+        abs(red - other.red) < 0.02f && abs(green - other.green) < 0.02f && abs(blue - other.blue) < 0.02f
 
     private fun iconCentre(): Color {
         val pixels = icon().captureToImage().toPixelMap()

@@ -34,4 +34,11 @@ class ThemeViewModelTest {
 
         coVerify { appearanceRepository.setShowAppIcons(true) }
     }
+
+    @Test
+    fun `turning tinted app icons on saves it`() {
+        viewModel.setTintAppIcons(true)
+
+        coVerify { appearanceRepository.setTintAppIcons(true) }
+    }
 }

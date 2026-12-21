@@ -57,7 +57,7 @@ fun HomeScreenItem(
                 app = app,
                 cache = iconCache,
                 modifier = Modifier.padding(end = 10.dp),
-                alpha = color.alpha
+                nameColor = color
             )
         }
 

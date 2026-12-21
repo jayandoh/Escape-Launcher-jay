@@ -25,12 +25,18 @@ class GlobalViewModel @Inject constructor(
     val showStatusBar = appearanceRepository.showStatusBar
     val showWallpaper = appearanceRepository.showWallpaper
 
-    // Read straight away, so app names don't move when the launcher first shows
+    // Read straight away, so app names don't move and icons don't change colour when the launcher first shows
     val showAppIcons = appearanceRepository.showAppIcons
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
             initialValue = DefaultSettings.SHOW_APP_ICONS
+        )
+    val tintAppIcons = appearanceRepository.tintAppIcons
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = DefaultSettings.TINT_APP_ICONS
         )
 
     /**

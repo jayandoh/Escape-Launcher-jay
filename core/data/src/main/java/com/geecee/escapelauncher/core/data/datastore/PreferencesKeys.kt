@@ -42,6 +42,7 @@ object PreferencesKeys {
     val THEME = intPreferencesKey(name = "theme")
     val SHOW_WALLPAPER = booleanPreferencesKey(name = "show_wallpaper")
     val SHOW_APP_ICONS = booleanPreferencesKey(name = "show_app_icons")
+    val TINT_APP_ICONS = booleanPreferencesKey(name = "tint_app_icons")
     val BLACK_BACKGROUND = booleanPreferencesKey(name = "black_background")
     val FONT = stringPreferencesKey(name = "font")
     val NIGHT_MODE = intPreferencesKey(name = "night_mode")

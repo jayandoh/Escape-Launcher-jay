@@ -39,4 +39,22 @@ class AppearanceRepositoryImplTest {
         assertEquals(true, repository.showAppIcons.first())
         assertEquals(true, dataStore.data.first()[booleanPreferencesKey("show_app_icons")])
     }
+
+    @Test
+    fun `app icons aren't tinted until that's turned on`() = runTest {
+        val repository = AppearanceRepositoryImpl(createDataStore())
+
+        assertEquals(false, repository.tintAppIcons.first())
+    }
+
+    @Test
+    fun `turning tinted app icons on is saved as tint_app_icons`() = runTest {
+        val dataStore = createDataStore()
+        val repository = AppearanceRepositoryImpl(dataStore)
+
+        repository.setTintAppIcons(true)
+
+        assertEquals(true, repository.tintAppIcons.first())
+        assertEquals(true, dataStore.data.first()[booleanPreferencesKey("tint_app_icons")])
+    }
 }
