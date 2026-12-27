@@ -187,6 +187,14 @@ fun ThemeOptions(
                 }
             }
 
+            item(key = "app_icons_header") {
+                EscapeSubhead(title = stringResource(R.string.app_icons))
+            }
+
+            item(key = "app_icon_options") {
+                AppIconOptions(themeViewModel)
+            }
+
             item(key = "colours_header") {
                 EscapeSubhead(title = stringResource(R.string.colours))
             }

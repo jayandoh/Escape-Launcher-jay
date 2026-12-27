@@ -18,6 +18,9 @@
     <string name="background">Background</string>
     <string name="colorful">Colorful</string>
     <string name="colours">Colours</string>
+    <string name="app_icons">App icons</string>
+    <string name="show_app_icons">Show app icons</string>
+    <string name="tinted_app_icons">Tinted app icons</string>
 
     <!-- Privacy and Analytics stuff -->
     <string name="Analytics" translatable="false">Analytics</string>

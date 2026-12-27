@@ -255,7 +255,8 @@ fun UnlockedManagedProfileUI(
                     },
                     alignment = appsListAlignment,
                     modifier = Modifier.padding(horizontal = 20.dp),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    app = app
                 )
             }
 

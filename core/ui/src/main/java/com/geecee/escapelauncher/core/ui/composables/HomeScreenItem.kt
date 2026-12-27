@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.geecee.escapelauncher.core.model.InstalledApp
 import com.geecee.escapelauncher.core.ui.utils.wallpaperItemShadow
 
 
@@ -20,6 +21,7 @@ import com.geecee.escapelauncher.core.ui.utils.wallpaperItemShadow
  * An item displayed on the HomeScreen or Apps list
  *
  * If [showScreenTime] is enabled and [screenTime] is not null the screen time is written next to the app name.
+ * If [app] is given and app icons are turned on, its icon is shown before the app name.
  */
 @Composable
 fun HomeScreenItem(
@@ -33,7 +35,8 @@ fun HomeScreenItem(
     color: Color = MaterialTheme.colorScheme.primary,
     screenTimeColor: Color = MaterialTheme.colorScheme.secondary,
     screenTimeAlpha: Float = 0.5f,
-    shadow: Boolean = false
+    shadow: Boolean = false,
+    app: InstalledApp? = null
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = when (alignment) {
@@ -47,6 +50,17 @@ fun HomeScreenItem(
             )
             .fillMaxWidth()
     ) {
+        // Optional app icon
+        val iconCache = LocalAppIconCache.current
+        if (app != null && iconCache != null) {
+            AppListIcon(
+                app = app,
+                cache = iconCache,
+                modifier = Modifier.padding(end = 10.dp),
+                nameColor = color
+            )
+        }
+
         // App name text with click and long click handlers
         Text(
             appName,
