@@ -387,9 +387,6 @@ fun TabDisplay(
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
     val navBarInsets = WindowInsets.navigationBars
-    val actualImeHeight = with(density) {
-        (imeInsets.getBottom(this) - navBarInsets.getBottom(this)).coerceAtLeast(0).toDp()
-    }
 
     val showTabBar = showSearch || screens.size > 1
 
@@ -416,8 +413,10 @@ fun TabDisplay(
                 .drawWithContent {
                     drawContent()
 
-                    val totalFadeOffsetPx = with(density) { (topOfTabBarHeight + actualImeHeight).toPx() }
-                    val imeOffsetPx = with(density) { actualImeHeight.toPx() }
+                    // Read here so the tabs only redraw, not recompose, as the keyboard moves
+                    val imeOffsetPx = (imeInsets.getBottom(density) - navBarInsets.getBottom(density))
+                        .coerceAtLeast(0).toFloat()
+                    val totalFadeOffsetPx = topOfTabBarHeight.toPx() + imeOffsetPx
 
                     val fadeStartPx = size.height - totalFadeOffsetPx
                     val fadeEndPx = size.height - imeOffsetPx

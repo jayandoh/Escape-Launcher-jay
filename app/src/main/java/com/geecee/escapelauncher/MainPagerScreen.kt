@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import com.geecee.escapelauncher.screens.HomeWeatherImpl
 import com.geecee.escapelauncher.screens.HomeWidgetSlot
 import com.geecee.escapelauncher.screens.OpenChallengeOverlay
 import com.geecee.escapelauncher.screens.ParentBottomSheetOverlay
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -300,6 +302,10 @@ fun MainPagerScreen(
 
     // Some apps list stuff
     val isAppsListVisible = pagerState.currentPage == appsListPageIndex
+    // Whether any of it can be seen, which starts with the first bit of a swipe towards it
+    val isAppsListOpen by remember(appsListPageIndex) {
+        derivedStateOf { abs(pagerState.getOffsetDistanceInPages(appsListPageIndex)) < 1f }
+    }
     val autoOpenSearch by appsListViewModel.searchAutoOpen.collectAsState(initial = DefaultSettings.SEARCH_AUTO_OPEN)
 
     // Tidy up apps list when it closes or opens
@@ -340,6 +346,7 @@ fun MainPagerScreen(
     ) {
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = pagerState.pageCount - 1, // Building a page takes too long to do during a swipe
             modifier = Modifier
                 .fillMaxSize()
                 .combinedClickable(onClick = {}, onLongClickLabel = "", onLongClick = {
@@ -368,8 +375,9 @@ fun MainPagerScreen(
                     })
 
                 appsListPageIndex -> AppsListTabScreen(
+                    isOpen = isAppsListOpen,
                     scrollState = appsListScrollState,
-                    appsListTabs = appsListTabs,
+                    appsListTabs = remember(appsListTabs) { appsListTabs }, // The same list until a tab changes
                     handleAppClick = handleAppClick,
                     handleAppLongClick = handleAppLongClick,
                     hapticFeedbackEnabled = hapticFeedbackEnabled,

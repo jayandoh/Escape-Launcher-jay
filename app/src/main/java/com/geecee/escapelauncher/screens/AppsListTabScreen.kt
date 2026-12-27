@@ -2,6 +2,8 @@ package com.geecee.escapelauncher.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -14,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import com.geecee.escapelauncher.core.model.InstalledApp
@@ -23,8 +27,14 @@ import com.geecee.escapelauncher.core.ui.utils.doHapticFeedBack
 import com.geecee.escapelauncher.feature.appslist.AppListItem
 import com.geecee.escapelauncher.feature.appslist.AppsList
 
+/**
+ * The apps list page with its tabs. It stays composed while other pages are shown.
+ *
+ * @param isOpen whether any of the page can be seen
+ */
 @Composable
 fun AppsListTabScreen(
+    isOpen: Boolean,
     scrollState: LazyListState,
     appListItems: List<AppListItem>,
     apps: List<InstalledApp>,
@@ -50,6 +60,11 @@ fun AppsListTabScreen(
         if (selectedTabIndex.intValue > lastTabIndex) selectedTabIndex.intValue = 0
     }
 
+    // Always opens on "All Apps"
+    LaunchedEffect(isOpen) {
+        if (!isOpen) selectedTabIndex.intValue = 0
+    }
+
     // This bit is responsible for closing the keyboard and the search box when you press back
     val isImeVisible = WindowInsets.isImeVisible
     var keyboardWasVisible by remember { mutableStateOf(false) }
@@ -69,6 +84,8 @@ fun AppsListTabScreen(
     }
 
     TabDisplay(
+        // Off screen, resizing and redrawing along with the keyboard would only slow down the swipe up search
+        modifier = if (isOpen) Modifier else Modifier.consumeWindowInsets(WindowInsets.ime).drawWithContent {},
         screens = listOf(
             TabbedScreen(
                 title = "All Apps", icon = Icons.AutoMirrored.Rounded.List, content = { padding ->
