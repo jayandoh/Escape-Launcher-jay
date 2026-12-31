@@ -126,4 +126,17 @@ class AppIconCacheTest {
         assertNotNull(cache.cached(calendar, 63))
         assertNotNull(cache.cached(phone, 63))
     }
+
+    @Test
+    fun `clearing drops every icon`() = runTest {
+        val cache = createCache()
+        cache.load(calendar, 63)
+        cache.load(messages, 63)
+
+        cache.clear()
+
+        assertNull(cache.cached(calendar, 63))
+        assertNull(cache.cached(messages, 63))
+        assertEquals(1, cache.version.value)
+    }
 }

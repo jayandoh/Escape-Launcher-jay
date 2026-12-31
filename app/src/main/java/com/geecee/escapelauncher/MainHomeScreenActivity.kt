@@ -49,6 +49,7 @@ import com.geecee.escapelauncher.feature.screentime.ScreenTimeViewModel
 import com.geecee.escapelauncher.feature.settings.devoptions.DevOptions
 import com.geecee.escapelauncher.feature.settings.favourites.BulkFavouritesManager
 import com.geecee.escapelauncher.feature.settings.font.ChooseFont
+import com.geecee.escapelauncher.feature.settings.iconpack.ChooseIconPack
 import com.geecee.escapelauncher.feature.settings.font.FontLicenceDialog
 import com.geecee.escapelauncher.feature.settings.hiddenapps.BulkManageHiddenApps
 import com.geecee.escapelauncher.feature.settings.mainpage.MainSettingsPage
@@ -294,7 +295,17 @@ class MainHomeScreenActivity : ComponentActivity() {
                         DevOptions { backStack.removeLastOrNull() }
                     }
                     entry<AppNavKey.Settings.Theme> {
-                        ThemeOptions(goBack = { backStack.removeLastOrNull() })
+                        ThemeOptions(
+                            goBack = { backStack.removeLastOrNull() },
+                            onChooseIconPack = {
+                                if (backStack.lastOrNull() != AppNavKey.Settings.ChooseIconPack) {
+                                    backStack.add(AppNavKey.Settings.ChooseIconPack)
+                                }
+                            }
+                        )
+                    }
+                    entry<AppNavKey.Settings.ChooseIconPack> {
+                        ChooseIconPack(goBack = { backStack.removeLastOrNull() })
                     }
                     entry<AppNavKey.Settings.Widget> {
                         WidgetOptions(onBackClick = { backStack.removeLastOrNull() })

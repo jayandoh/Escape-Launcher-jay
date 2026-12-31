@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.geecee.escapelauncher.core.data.datastore.settingsDataStore
+import com.geecee.escapelauncher.core.data.iconpack.IconPackRepositoryImpl
 import com.geecee.escapelauncher.core.data.repository.settings.AppearanceRepositoryImpl
 import com.geecee.escapelauncher.core.data.repository.settings.ClockRepositoryImpl
 import com.geecee.escapelauncher.core.data.repository.settings.LauncherBehaviorRepositoryImpl
@@ -13,6 +14,7 @@ import com.geecee.escapelauncher.core.data.repository.settings.SearchSettingsRep
 import com.geecee.escapelauncher.core.data.repository.settings.SettingsManagerImpl
 import com.geecee.escapelauncher.core.data.repository.settings.WeatherSettingsRepositoryImpl
 import com.geecee.escapelauncher.core.data.repository.settings.WidgetSettingsRepositoryImpl
+import com.geecee.escapelauncher.core.domain.repository.android.IconPackRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.ClockRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.LauncherBehaviorRepository
@@ -39,6 +41,12 @@ abstract class DataModule {
     abstract fun bindAppearanceRepository(
         impl: AppearanceRepositoryImpl
     ): AppearanceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindIconPackRepository(
+        impl: IconPackRepositoryImpl
+    ): IconPackRepository
 
     @Binds
     @Singleton

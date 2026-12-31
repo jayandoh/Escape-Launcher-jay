@@ -14,13 +14,14 @@ import androidx.compose.ui.res.stringResource
 import com.geecee.escapelauncher.core.common.DefaultSettings
 import com.geecee.escapelauncher.core.theme.ThemeViewModel
 import com.geecee.escapelauncher.core.ui.R
+import com.geecee.escapelauncher.core.ui.composables.settings.SettingsNavigationItem
 import com.geecee.escapelauncher.core.ui.composables.settings.SettingsSwitch
 
 /**
- * Options for the icons shown before app names. Tinting them is only offered while they are shown.
+ * Options for the icons shown before app names. Their icon pack and tint are only offered while they are shown.
  */
 @Composable
-internal fun AppIconOptions(themeViewModel: ThemeViewModel) {
+internal fun AppIconOptions(themeViewModel: ThemeViewModel, onChooseIconPack: () -> Unit) {
     val showAppIcons by themeViewModel.showAppIcons.collectAsState(initial = null)
     val tintAppIcons by themeViewModel.tintAppIcons.collectAsState(initial = DefaultSettings.TINT_APP_ICONS)
 
@@ -40,12 +41,19 @@ internal fun AppIconOptions(themeViewModel: ThemeViewModel) {
                 enter = fadeIn(tween(300)) + expandVertically(tween(300)),
                 exit = fadeOut(tween(300)) + shrinkVertically(tween(300))
             ) {
-                SettingsSwitch(
-                    label = stringResource(R.string.tinted_app_icons),
-                    checked = tintAppIcons,
-                    onCheckedChange = { themeViewModel.setTintAppIcons(it) },
-                    isBottomOfGroup = true
-                )
+                Column {
+                    SettingsNavigationItem(
+                        label = stringResource(R.string.icon_pack),
+                        diagonalArrow = false,
+                        onClick = onChooseIconPack
+                    )
+                    SettingsSwitch(
+                        label = stringResource(R.string.tinted_app_icons),
+                        checked = tintAppIcons,
+                        onCheckedChange = { themeViewModel.setTintAppIcons(it) },
+                        isBottomOfGroup = true
+                    )
+                }
             }
         }
     }

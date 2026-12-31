@@ -49,6 +49,10 @@ class AppearanceRepositoryImpl @Inject constructor(
     override suspend fun setTintAppIcons(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.TINT_APP_ICONS] = enabled }
     }
+    override val iconPack: Flow<String> = dataStore.data.map { it[PreferencesKeys.ICON_PACK] ?: DefaultSettings.ICON_PACK }
+    override suspend fun setIconPack(packageName: String) {
+        dataStore.edit { it[PreferencesKeys.ICON_PACK] = packageName }
+    }
     override val blackBackground: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.BLACK_BACKGROUND] ?: DefaultSettings.BLACK_BACKGROUND }
     override suspend fun setBlackBackground(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.BLACK_BACKGROUND] = enabled }

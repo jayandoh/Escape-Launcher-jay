@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -56,5 +57,23 @@ class AppearanceRepositoryImplTest {
 
         assertEquals(true, repository.tintAppIcons.first())
         assertEquals(true, dataStore.data.first()[booleanPreferencesKey("tint_app_icons")])
+    }
+
+    @Test
+    fun `no icon pack is used until one is chosen`() = runTest {
+        val repository = AppearanceRepositoryImpl(createDataStore())
+
+        assertEquals("", repository.iconPack.first())
+    }
+
+    @Test
+    fun `the chosen icon pack is saved as icon_pack`() = runTest {
+        val dataStore = createDataStore()
+        val repository = AppearanceRepositoryImpl(dataStore)
+
+        repository.setIconPack("com.example.pack")
+
+        assertEquals("com.example.pack", repository.iconPack.first())
+        assertEquals("com.example.pack", dataStore.data.first()[stringPreferencesKey("icon_pack")])
     }
 }

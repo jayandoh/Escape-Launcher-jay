@@ -101,9 +101,7 @@ fun HomeScreenBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    AppIcon(
-                        app = app, modifier = Modifier.size(48.dp)
-                    )
+                    CachedAppIcon(app = app, size = 48.dp)
                     Text(
                         app.displayName,
                         color = MaterialTheme.colorScheme.onSurface,

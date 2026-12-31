@@ -71,6 +71,14 @@ class ThemeViewModel @Inject constructor(
         }
     }
 
+    val iconPack = appearanceRepository.iconPack
+
+    fun setIconPack(packageName: String) {
+        viewModelScope.launch {
+            appearanceRepository.setIconPack(packageName)
+        }
+    }
+
     val nightMode = appearanceRepository.nightMode
 
     fun setNightMode(nightMode: Int) {

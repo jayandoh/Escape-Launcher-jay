@@ -255,6 +255,25 @@ class HomeScreenItemTest {
     }
 
     @Test
+    fun tintedLineIcon_hasTheColourOfTheName() {
+        tinted = true
+        setRow()
+
+        // The lighter and darker theme colours are the wrong way round in one of these, whichever the icon's colour is
+        listOf(
+            darkColorScheme(primary = Color.Yellow, onPrimary = Color.Blue),
+            lightColorScheme(primary = Color.Blue, onPrimary = Color.Yellow)
+        ).forEach { scheme ->
+            colorScheme = scheme
+            listOf(Color.White, Color.Black).forEach { iconColour ->
+                cache = AppIconCache { _, _ -> dotIcon(iconColour) }
+                composeTestRule.waitUntil { cache?.cached(calendar, iconSizePx()) != null }
+                composeTestRule.waitUntil { iconCentre().isCloseTo(scheme.primary) }
+            }
+        }
+    }
+
+    @Test
     fun tintedIcon_staysTransparentWhereItWas() {
         tinted = true
         colorScheme = darkColorScheme(primary = Color.Yellow, onPrimary = Color.Blue)
@@ -269,6 +288,11 @@ class HomeScreenItemTest {
 
     private fun plainIcon(color: Color) = ImageBitmap(1, 1).also {
         Canvas(it).drawRect(0f, 0f, 1f, 1f, Paint().apply { this.color = color })
+    }
+
+    /** A square in the middle, with nothing around it */
+    private fun dotIcon(color: Color) = ImageBitmap(30, 30).also {
+        Canvas(it).drawRect(5f, 5f, 25f, 25f, Paint().apply { this.color = color })
     }
 
     private fun Color.isCloseTo(other: Color) =

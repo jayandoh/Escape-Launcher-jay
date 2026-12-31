@@ -37,6 +37,9 @@ sealed interface AppNavKey : NavKey {
         data object Theme : AppNavKey
 
         @Serializable
+        data object ChooseIconPack : AppNavKey
+
+        @Serializable
         data object Widget : AppNavKey
 
         @Serializable
