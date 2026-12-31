@@ -21,6 +21,9 @@
     <string name="app_icons">App icons</string>
     <string name="show_app_icons">Show app icons</string>
     <string name="tinted_app_icons">Tinted app icons</string>
+    <string name="icon_pack">Icon pack</string>
+    <string name="default_icon_pack">Default</string>
+    <string name="no_icon_packs">No icon packs are installed. Once you install one, you can choose it here.</string>
 
     <!-- Privacy and Analytics stuff -->
     <string name="Analytics" translatable="false">Analytics</string>

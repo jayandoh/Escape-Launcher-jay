@@ -21,6 +21,10 @@ interface AppearanceRepository {
     suspend fun setShowAppIcons(enabled: Boolean)
     val tintAppIcons: Flow<Boolean>
     suspend fun setTintAppIcons(enabled: Boolean)
+
+    /** The package name of the chosen icon pack, or empty for the apps' own icons */
+    val iconPack: Flow<String>
+    suspend fun setIconPack(packageName: String)
     val blackBackground: Flow<Boolean>
     suspend fun setBlackBackground(enabled: Boolean)
     suspend fun setBackgroundMode(showWallpaper: Boolean, blackBackground: Boolean)

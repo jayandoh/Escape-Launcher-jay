@@ -51,10 +51,11 @@ import kotlin.time.Duration.Companion.milliseconds
  * Theme options in settings
  *
  * @param goBack When back button is pressed
+ * @param onChooseIconPack When the icon pack option is pressed
  */
 @Composable
 fun ThemeOptions(
-    goBack: () -> Unit, themeViewModel: ThemeViewModel = hiltViewModel()
+    goBack: () -> Unit, onChooseIconPack: () -> Unit, themeViewModel: ThemeViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val modeChanged = remember { mutableStateOf(false) }
@@ -192,7 +193,7 @@ fun ThemeOptions(
             }
 
             item(key = "app_icon_options") {
-                AppIconOptions(themeViewModel)
+                AppIconOptions(themeViewModel, onChooseIconPack)
             }
 
             item(key = "colours_header") {

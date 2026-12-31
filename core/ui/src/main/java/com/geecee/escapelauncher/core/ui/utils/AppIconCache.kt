@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 class AppIconCache(
     private val maxIcons: Int = 300,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(4),
-    private val loadIcon: (app: InstalledApp, sizePx: Int) -> ImageBitmap?
+    private val loadIcon: suspend (app: InstalledApp, sizePx: Int) -> ImageBitmap?
 ) {
     private data class Key(
         val packageName: String,
@@ -35,7 +35,7 @@ class AppIconCache(
 
     private val _version = MutableStateFlow(0)
 
-    /** Goes up each time an app's icons are dropped, so visible rows know to load again */
+    /** Goes up each time icons are dropped, so visible rows know to load again */
     val version: StateFlow<Int> = _version.asStateFlow()
 
     fun cached(app: InstalledApp, sizePx: Int): ImageBitmap? = synchronized(icons) { icons[app.key(sizePx)] }
@@ -61,6 +61,14 @@ class AppIconCache(
     fun remove(packageName: String, user: UserHandle) {
         synchronized(icons) {
             icons.keys.removeAll { it.packageName == packageName && it.user == user }
+            _version.value++
+        }
+    }
+
+    /** Drops every icon, for when they all come from somewhere else */
+    fun clear() {
+        synchronized(icons) {
+            icons.clear()
             _version.value++
         }
     }

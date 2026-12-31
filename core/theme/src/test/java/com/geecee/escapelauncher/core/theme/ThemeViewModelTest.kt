@@ -41,4 +41,11 @@ class ThemeViewModelTest {
 
         coVerify { appearanceRepository.setTintAppIcons(true) }
     }
+
+    @Test
+    fun `choosing an icon pack saves it`() {
+        viewModel.setIconPack("com.example.pack")
+
+        coVerify { appearanceRepository.setIconPack("com.example.pack") }
+    }
 }

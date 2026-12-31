@@ -6,19 +6,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 
 /**
  * Draws an icon in the theme's colours: in shades between the colour of the app's name and the colour that goes on
  * top of that one. Its dark parts take the darker of the two.
+ *
+ * An icon that is a shape in one colour gets the colour of the name, or it could be hard to see on the background.
  */
 @Composable
-internal fun rememberTintedIconFilter(nameColor: Color): ColorFilter {
+internal fun rememberTintedIconFilter(icon: ImageBitmap, nameColor: Color): ColorFilter {
     val colorScheme = MaterialTheme.colorScheme
     val name = nameColor.copy(alpha = 1f)
     // Names on a wallpaper use the fixed colour
     val onName = if (name == colorScheme.primaryFixed) colorScheme.onPrimaryFixed else colorScheme.onPrimary
-    return remember(name, onName) {
+    val isSingleColourShape = remember(icon) { icon.isSingleColourShape() }
+    return remember(isSingleColourShape, name, onName) {
+        if (isSingleColourShape) return@remember ColorFilter.tint(name)
         val (dark, light) = listOf(name, onName).sortedBy { it.luminance() }
         ColorFilter.colorMatrix(brightnessToColour(dark, light))
     }

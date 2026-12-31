@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -45,17 +46,10 @@ internal fun AppListIcon(
     modifier: Modifier = Modifier,
     nameColor: Color = MaterialTheme.colorScheme.primary
 ) {
-    val packageManager = LocalContext.current.packageManager
     val size = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.fontSize.toDp() }
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
 
-    val version by cache.version.collectAsState()
-    var icon by remember(app, cache, sizePx) { mutableStateOf(cache.cached(app, sizePx)) }
-    LaunchedEffect(app, cache, sizePx, version) {
-        icon = cache.load(app, sizePx)
-            ?: icon // Uninstalled apps are still listed for a moment, so keep what is shown
-            ?: packageManager.defaultActivityIcon.toBitmap(sizePx, sizePx).asImageBitmap()
-    }
+    val icon = rememberCachedIcon(app, cache, sizePx)
 
     Box(
         modifier
@@ -68,8 +62,22 @@ internal fun AppListIcon(
                 contentDescription = null, // The app's name follows it
                 modifier = Modifier.fillMaxSize(),
                 alpha = nameColor.alpha,
-                colorFilter = if (LocalTintAppIcons.current) rememberTintedIconFilter(nameColor) else null
+                colorFilter = if (LocalTintAppIcons.current) rememberTintedIconFilter(it, nameColor) else null
             )
         }
     }
+}
+
+/** An app's icon from the cache, or null while it's loading */
+@Composable
+internal fun rememberCachedIcon(app: InstalledApp, cache: AppIconCache, sizePx: Int): ImageBitmap? {
+    val packageManager = LocalContext.current.packageManager
+    val version by cache.version.collectAsState()
+    var icon by remember(app, cache, sizePx) { mutableStateOf(cache.cached(app, sizePx)) }
+    LaunchedEffect(app, cache, sizePx, version) {
+        icon = cache.load(app, sizePx)
+            ?: icon // Uninstalled apps are still listed for a moment, so keep what is shown
+            ?: packageManager.defaultActivityIcon.toBitmap(sizePx, sizePx).asImageBitmap()
+    }
+    return icon
 }
